@@ -235,13 +235,24 @@
   const temDesenho = o => geometriaObra(o).length > 0;
 
   // ---------- Estrutura: origem > capitulo > secao > obras ----------
-  // ordem 'municipio' (DPJ, 13/11/2026: o ID guarda o código TRC_/PNT_ do trecho): município, rodovia, trecho;
-  // senão pelo ID numérico (ordem da planilha) e depois intervenção, rodovia, trecho.
+  // Ordem do tipo de intervenção (pedido do usuário, 30/11/2026), em toda seção de toda origem: Duplicação, Terceira Faixa,
+  // Pavimentação, Implantação, OAE (ponte, viaduto, passarela), Restauração, OAC; as demais em ordem alfabética; sem intervenção no fim.
+  const ORDEM_INTERVENCAO = [/duplica|capacidade/i, /terceira\s*faixa/i, /paviment/i, /implanta/i,
+    /oae|ponte|viaduto|passarela|passagem/i, /restaura|recupera|cbuq|micro/i, /bueiro|oac/i];
+  function grupoIntervencao(o) {
+    const t = String(o.intervencao || '').trim();
+    if (!t) return ORDEM_INTERVENCAO.length + 1;
+    const i = ORDEM_INTERVENCAO.findIndex(r => r.test(t));
+    return i < 0 ? ORDEM_INTERVENCAO.length : i;
+  }
+  const cmpIntervencao = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmp(a.intervencao, z.intervencao);
+  // Dentro do mesmo tipo: ordem 'municipio' (DPJ, 13/11/2026: o ID guarda o código TRC_/PNT_ do trecho): município, rodovia,
+  // trecho; senão pelo ID numérico (ordem da planilha) e depois rodovia, trecho.
   function ordenarItens(itens, cfg) {
-    if (cfg && cfg.ordem === 'municipio') return itens.slice().sort((a, z) => cmp(a.municipio, z.municipio) ||
+    if (cfg && cfg.ordem === 'municipio') return itens.slice().sort((a, z) => cmpIntervencao(a, z) || cmp(a.municipio, z.municipio) ||
       cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo));
     const num = o => /^\d+$/.test(String(o.ref || '').trim()) ? Number(o.ref) : Infinity;
-    return itens.slice().sort((a, z) => (num(a) - num(z)) || cmp(a.intervencao, z.intervencao) ||
+    return itens.slice().sort((a, z) => cmpIntervencao(a, z) || (num(a) - num(z)) ||
       cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo));
   }
 
@@ -373,9 +384,9 @@
     if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true });
     cols.push({ t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
-    if (tem('valor_projeto')) cols.push({ t: 'VALOR DO PROJETO', v: o => fmtReais(o.valor_projeto), w: 9 });
-    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9 });
-    if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9 });
+    if (tem('valor_projeto')) cols.push({ t: 'VALOR DO PROJETO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
+    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
+    if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9, soma: 'valor_contrato' });
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
     cols.push({ t: 'PROCESSO', v: o => o.sei, w: 10.5 });
     if (tem('contrato')) cols.push({ t: 'CONTRATO', v: o => o.contrato, w: 7.5 });
@@ -410,16 +421,24 @@
       tr.innerHTML = cols.map(c => { const v = c.v(o); return '<td' + (c.classe ? ' class="' + c.classe + '"' : '') + '>' + esc(vazio(v) ? '-' : v) + '</td>'; }).join('');
       por(tr);
     });
-    const iExt = cols.findIndex(c => c.ext);
+    // Linha de total: nº de obras, soma da extensão e dos valores (projeto, aprovado, contrato; 30/11/2026).
+    const soma = campo => itens.reduce((s, o) => s + (Number(o[campo]) || 0), 0);
+    const totalDe = c => c.ext ? fmtKmTabela(soma('ext_contrato_km')) : c.soma ? fmtReais(soma(c.soma)) : null;
     const tr = document.createElement('tr');
     tr.className = 'total';
-    if (iExt > 0) {
-      const km = itens.reduce((s, o) => s + (Number(o.ext_contrato_km) || 0), 0);
-      tr.innerHTML = '<td colspan="' + iExt + '">TOTAL · ' + itens.length + (itens.length === 1 ? ' OBRA' : ' OBRAS') + '</td><td>' + fmtKmTabela(km) + '</td>' +
-        (cols.length - iExt - 1 > 0 ? '<td colspan="' + (cols.length - iExt - 1) + '"></td>' : '');
-    } else {
-      tr.innerHTML = '<td colspan="' + cols.length + '">TOTAL · ' + itens.length + (itens.length === 1 ? ' OBRA' : ' OBRAS') + '</td>';
-    }
+    const rotulo = 'TOTAL · ' + itens.length + (itens.length === 1 ? ' OBRA' : ' OBRAS');
+    let i0 = cols.findIndex(c => c.ext || c.soma);
+    if (i0 <= 0) i0 = cols.length;
+    let html = '<td colspan="' + i0 + '">' + rotulo + '</td>', vazias = 0;
+    const fecharVazias = () => { if (vazias) html += '<td colspan="' + vazias + '"></td>'; vazias = 0; };
+    cols.slice(i0).forEach(c => {
+      const t = totalDe(c);
+      if (t == null) { vazias++; return; }
+      fecharVazias();
+      html += '<td>' + esc(t) + '</td>';
+    });
+    fecharVazias();
+    tr.innerHTML = html;
     por(tr);
     return folhas;
   }
