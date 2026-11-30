@@ -14,7 +14,7 @@
   const POR_PAGINA = 1000;     // limite de linhas por consulta da API
   const COLUNAS = ['codigo', 'origem', 'tipo', 'ref', 'proposta', 'rodovia', 'descricao', 'intervencao', 'etapa', 'status',
     'modalidade', 'fonte', 'fase', 'sei', 'contrato', 'ext_contrato_km', 'conclusao', 'municipio', 'vinculos', 'geom',
-    'valor_aprovado', 'valor_contrato'].join(',');
+    'valor_aprovado', 'valor_contrato', 'valor_projeto'].join(',');
 
   // ---------- Secoes por origem ----------
   const fonte = re => o => re.test(o.fonte || '');
@@ -39,7 +39,8 @@
         ] }
       ]
     },
-    // Seções = blocos da planilha da DPJ (modalidade, desde 13/11/2026: dpj_projetos_a0_10-2026.xlsx); sem colunas de valor.
+    // Seções = blocos da planilha da DPJ (modalidade, desde 13/11/2026: dpj_projetos_a0_10-2026.xlsx); sem valor aprovado
+    // nem do contrato (valores: false); o valor do projeto entra (30/11/2026: o mesmo da DPL nas obras ligadas).
     DPJ: {
       titulo: 'PROJETOS RODOVIÁRIOS',
       fase: { titulo: 'FASE', valor: o => o.fase },
@@ -182,7 +183,7 @@
   }
   // FUNDEINFRA e TARE nao sao lidas pela origem (as obras antigas dessas origens sao backup): vem das obras da DOR e
   // da DPJ com aquela fonte, copiadas com origem 'FUNDEINFRA'/'TARE' (a DOR/DPJ do mesmo caderno continua com as suas).
-  // Na DPJ o caderno nao tem colunas de valor; a copia tambem nao leva os valores.
+  // Na DPJ o caderno nao tem valor aprovado nem do contrato; a copia tambem nao leva esses (o valor do projeto vai).
   async function lerObras(origens) {
     const reais = origens.filter(c => !Acesso.ehFiltroFonte(c));
     let linhas = reais.length ? await lerPaginas(() => sb.from('obras').select(COLUNAS).in('origem', reais)) : [];
@@ -370,6 +371,8 @@
     if (!CONFIG_ORIGEM[org.codigo] && tem('municipio')) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 11 });
     if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true });
     cols.push({ t: 'STATUS', v: o => o.status, w: 9 });
+    // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
+    if (tem('valor_projeto')) cols.push({ t: 'VALOR DO PROJETO', v: o => fmtReais(o.valor_projeto), w: 9 });
     if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9 });
     if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9 });
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
