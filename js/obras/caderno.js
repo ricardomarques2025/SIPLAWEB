@@ -357,9 +357,10 @@
   const limiteFolha = f => { const c = f.getBoundingClientRect(); return c.top + c.height * (188 / 210); };
 
   // ---------- Planilha ----------
-  // Colunas iguais em todas as planilhas da origem; as opcionais so entram se alguma obra tem valor.
-  function colunasPlanilha(org) {
-    const tem = campo => org.obras.some(o => !vazio(o[campo]));
+  // Colunas de cada planilha (secao): as opcionais so entram se alguma obra DAQUELA planilha tem valor
+  // (30/11/2026; antes valia a origem inteira e sobravam colunas so com "-").
+  function colunasPlanilha(org, itens) {
+    const tem = campo => itens.some(o => !vazio(o[campo]));
     const cfg = org.cfg;
     const cols = [{ t: 'ITEM', v: o => num(o), w: 3.6 }];
     if (tem('proposta')) cols.push({ t: 'PROPOSTA', v: o => o.proposta, w: 6 });
@@ -606,7 +607,6 @@
         marcar(montarTituloSecao(pre + n + '. RESUMO', null), l);
         montarResumo(org).forEach(f => marcar(f));
       }
-      const cols = colunasPlanilha(org);
       org.capitulos.forEach(function(c) {
         n++;
         const nc = pre + n + '.';
@@ -619,7 +619,7 @@
           if (!tem('planilhas') && !tem('pranchas')) return;
           const fTit = marcar(montarTituloSecao(is === 0 ? nc + ' ' + c.titulo : null, s.titulo ? ns + ' ' + s.titulo : null), is === 0 ? lCap : null);
           if (lSec) folhasNumeradas[folhasNumeradas.length - 1].linha2 = lSec;
-          if (tem('planilhas')) montarPlanilha(c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, cols).forEach(f => marcar(f));
+          if (tem('planilhas')) montarPlanilha(c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens)).forEach(f => marcar(f));
           if (tem('pranchas')) {
             s.itens.filter(temDesenho).forEach(function(o) {
               const vaga = novaFolha('prancha prancha-pendente');
