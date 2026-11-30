@@ -159,7 +159,7 @@ var ObrasPainel = (function() {
           '<button type="button" class="btn so-editor" id="obrEditarSel" disabled title="Abre a ficha com as obras marcadas: o que mudar vale para todas"><svg><use href="#o-split"/></svg>Editar atributos</button>' +
           '<div class="espaco"></div>' +
           '<button type="button" class="btn" id="obrColunas"><svg><use href="#o-cols"/></svg>Colunas</button>' +
-          '<button type="button" class="btn btn-primario so-editor" id="obrNova"><svg><use href="#o-plus"/></svg>Nova obra</button>' +
+          '<button type="button" class="btn btn-primario so-editor nao-filtro" id="obrNova"><svg><use href="#o-plus"/></svg>Nova obra</button>' +
         '</section>' +
         '<div class="painel-tabela"><div id="obrGrade"></div></div>' +
         '<div class="jur-redimensionar" id="obrRedimensionar" title="Arraste para aumentar ou diminuir a tabela"></div>' +
@@ -170,7 +170,7 @@ var ObrasPainel = (function() {
         '<div class="gaveta-abas"><button type="button" class="ativo" data-aba="dados">Dados</button><button type="button" data-aba="tracado">Traçado</button><button type="button" data-aba="tempo">Linha do tempo</button><button type="button" data-aba="historico">Histórico</button></div>' +
         '<div class="gaveta-corpo" id="obrFichaCorpo"></div>' +
         '<div class="gaveta-rodape">' +
-          '<button type="button" class="btn btn-perigo-fantasma so-editor" id="obrExcluir"><svg><use href="#o-trash"/></svg>Excluir</button>' +
+          '<button type="button" class="btn btn-perigo-fantasma so-editor nao-filtro" id="obrExcluir"><svg><use href="#o-trash"/></svg>Excluir</button>' +
           '<div class="espaco"></div>' +
           '<button type="button" class="btn" id="obrPrancha" data-exportar title="Mapa A4 da obra, no formato do caderno (PDF)"><svg><use href="#o-book"/></svg>Mapa A4</button>' +
           '<button type="button" class="btn btn-primario" id="obrVerMapa"><svg><use href="#o-pin"/></svg>Ver no mapa</button>' +
@@ -334,6 +334,7 @@ var ObrasPainel = (function() {
         situacaoDados('ok');
         $('obrUi').classList.toggle('somente-leitura', !ObrasStore.podeAlterar());
         $('obrUi').classList.toggle('sem-pleno', !ObrasStore.podeGravar());
+        $('obrUi').classList.toggle('eh-filtro', ObrasStore.ehFiltro());   // FUNDEINFRA/TARE: sem Nova obra e Excluir
         atualizarAprovacoes();
         atualizarPendentes();
         preencherFiltros();
@@ -411,7 +412,8 @@ var ObrasPainel = (function() {
 
   function editorDe(c) {
     if (c.somenteLeitura) return {};
-    var pode = { editable: function() { return ObrasStore.podeAlterar(); } };
+    // Por linha: nas tabelas FUNDEINFRA/TARE vale a permissão na origem da obra (DOR ou DPJ).
+    var pode = { editable: function(cell) { return ObrasStore.podeAlterarObra(cell.getRow().getData().uid); } };
     var listas = ObrasStore.listas();
     if (c.tipo === 'lista') return Object.assign(pode, { editor: 'list', editorParams: { values: [''].concat(listas[c.campo] || []), autocomplete: true, listOnEmpty: true } });
     if (c.tipo === 'numero') return Object.assign(pode, { editor: 'number', editorParams: { step: 0.01, min: 0 } });
@@ -687,8 +689,17 @@ var ObrasPainel = (function() {
     $('obrPendentes').textContent = n + (n === 1 ? ' alteração pendente' : ' alterações pendentes');
     $('obrDescartar').hidden = !n;
     $('obrRevisar').disabled = !n;
-    $('obrRevisar').lastChild.textContent = ObrasStore.modoProposta() ? 'Revisar e enviar' : 'Revisar e salvar';
+    $('obrRevisar').lastChild.textContent = propostasPendentes().todas ? 'Revisar e enviar' : 'Revisar e salvar';
     if (grade) { try { grade.recalc(); } catch (e) { /* tabela ainda montando */ } } // linha de totais com o valor pendente
+  }
+
+  // Quantas obras pendentes viram proposta. Nas tabelas FUNDEINFRA/TARE depende da origem de cada obra (a pessoa pode
+  // gravar direto na DOR e só propor na DPJ); nas demais, vale o modo da tabela.
+  function propostasPendentes() {
+    var itens = ObrasStore.resumoPendentes();
+    var n = ObrasStore.ehFiltro() ? itens.filter(function(it) { return ObrasStore.propoeObra(ObrasStore.obter(it.uid)); }).length
+      : ObrasStore.modoProposta() ? itens.length : 0;
+    return { n: n, total: itens.length, todas: itens.length > 0 && n === itens.length, alguma: n > 0 };
   }
 
   // ---------- Revisar e salvar ----------
@@ -714,11 +725,12 @@ var ObrasPainel = (function() {
     }
     $('obrRevisaoCorpo').innerHTML = '<p class="rev-resumo">' + itens.length + (itens.length === 1 ? ' obra' : ' obras') + ' · ' +
       ObrasStore.totalPendentes() + ' campo(s) alterado(s)</p>' + html;
-    var proposta = ObrasStore.modoProposta();
+    var pp = propostasPendentes(), proposta = pp.todas, misto = pp.alguma && !pp.todas;
     $('obrRevisaoTitulo').textContent = proposta ? 'Conferir antes de enviar para aprovação' : 'Conferir antes de salvar';
-    $('obrConfirmar').lastChild.textContent = proposta ? 'Enviar para aprovação' : 'Confirmar e salvar';
+    $('obrConfirmar').lastChild.textContent = proposta ? 'Enviar para aprovação' : misto ? 'Salvar e enviar' : 'Confirmar e salvar';
     $('obrRevisaoAviso').textContent = erros ? 'Corrija ' + erros + ' valor(es) em vermelho antes de ' + (proposta ? 'enviar.' : 'salvar.')
-      : proposta ? 'As mudanças só valem depois de aprovadas.' : '';
+      : proposta ? 'As mudanças só valem depois de aprovadas.'
+      : misto ? pp.n + ' obra(s) vão para aprovação (origem em que você só propõe); as outras são gravadas.' : '';
     $('obrConfirmar').disabled = erros > 0;
     $('obrDlgRevisao').showModal();
   }
@@ -732,16 +744,16 @@ var ObrasPainel = (function() {
     ObrasStore.salvar(dataFato).then(function(res) {
       situacaoDados('ok');
       $('obrDlgRevisao').close();
-      if (res.gravadas.length) toast(res.proposta
-        ? res.gravadas.length + (res.gravadas.length === 1 ? ' proposta enviada' : ' propostas enviadas') + ' para aprovação'
-        : res.gravadas.length + (res.gravadas.length === 1 ? ' obra salva' : ' obras salvas') + ' no banco');
+      if (res.propostas.length) toast(res.propostas.length + (res.propostas.length === 1 ? ' proposta enviada' : ' propostas enviadas') + ' para aprovação');
+      if (res.gravadas.length) toast(res.gravadas.length + (res.gravadas.length === 1 ? ' obra salva' : ' obras salvas') + ' no banco');
+      if (res.propostas.length) atualizarAprovacoes();
       res.recusadas.forEach(function(r) { toast(r.codigo + ': ' + r.motivo, true); });
       // Salvou: encerra o "Selecionar no mapa"/"Marcar no mapa" da aba Traçado. Ligado, ele toma todo clique no mapa
       // e nenhum popup abria depois da edição (26/11/2026).
       if (ObrasTracado.ativo()) ObrasTracado.encerrar();
       recarregarGrade();
       if (fichaUid || fichaMulti) renderFicha();
-      return res.proposta ? null : recarregarMapa();
+      return res.gravadas.length ? recarregarMapa() : null;
     }).catch(function(e) { situacaoDados('erro', e.message); toast('Falha ao salvar: ' + e.message, true); })
       .then(function() { $('obrConfirmar').disabled = false; atualizarPendentes(); });
   }
@@ -857,26 +869,28 @@ var ObrasPainel = (function() {
   function renderFichaMulti() {
     var regs = fichaMulti.map(function(u) { return ObrasStore.obter(u); }).filter(Boolean);
     if (!regs.length) { fecharFicha(); return; }
-    var edita = ObrasStore.podeAlterar();
+    var edita = regs.every(function(r) { return ObrasStore.podeAlterarObra(r.uid); });
+    var semPermissao = ObrasStore.podeAlterar() && !edita;   // filtro: há obras de uma origem em que a pessoa só consulta
     $('obrFichaSup').textContent = regs.length + ' obras selecionadas · ' + rotuloOrigem(ORIGEM);
     $('obrFichaTitulo').textContent = 'Editar atributos';
     var grupos = GRUPOS_FICHA_OBRA.slice(), camposFicha = camposTabela();
     camposFicha.forEach(function(c) { if (grupos.indexOf(c.grupo) === -1) grupos.push(c.grupo); });
     $('obrFichaCorpo').innerHTML = '<div class="obr-multi-nota">' + (edita
       ? 'O que você mudar aqui vale para as <b>' + regs.length + ' obras</b>. <b>vários</b> = as obras têm valores diferentes nesse campo (deixe como está para não mexer). As mudanças ficam pendentes até ' + (ObrasStore.modoProposta() ? '"Revisar e enviar" (uma proposta por obra).' : '"Revisar e salvar".')
-      : 'Consulta das ' + regs.length + ' obras selecionadas; <b>vários</b> = valores diferentes.') + '</div>' +
+      : 'Consulta das ' + regs.length + ' obras selecionadas; <b>vários</b> = valores diferentes.' +
+        (semPermissao ? ' Para editar, marque só obras das origens em que você edita.' : '')) + '</div>' +
       grupos.map(function(g) {
         var campos = camposFicha.filter(function(c) { return c.grupo === g && c.campo !== 'grupo_codigo'; });
-        return campos.length ? '<div class="form-grupo"><h4>' + g + '</h4><div class="form-grade">' + campos.map(function(c) { return campoFichaMulti(c, regs); }).join('') + '</div></div>' : '';
+        return campos.length ? '<div class="form-grupo"><h4>' + g + '</h4><div class="form-grade">' + campos.map(function(c) { return campoFichaMulti(c, regs, edita); }).join('') + '</div></div>' : '';
       }).join('');
   }
-  function campoFichaMulti(c, regs) {
+  function campoFichaMulti(c, regs, edita) {
     var valores = regs.map(function(r) { var v = ObrasStore.valorAtual(r.uid, c.campo); return v == null ? '' : v; });
     var iguais = valores.every(function(v) { return JSON.stringify(v) === JSON.stringify(valores[0]); });
     var v = iguais ? valores[0] : '';
     var largo = c.tipo === 'longo' ? ' largo' : '';
     var editado = regs.some(function(r) { return ObrasStore.pendente(r.uid, c.campo); }) ? ' editado' : '';
-    var bloqueio = ObrasStore.podeAlterar() && !c.somenteLeitura ? '' : ' disabled';
+    var bloqueio = edita && !c.somenteLeitura ? '' : ' disabled';
     var ph = iguais ? '' : ' placeholder="vários"';
     var entrada;
     if (c.tipo === 'lista') {
@@ -938,7 +952,7 @@ var ObrasPainel = (function() {
     v = v == null ? '' : v;
     var largo = c.tipo === 'longo' ? ' largo' : '';
     var editado = ObrasStore.pendente(r.uid, c.campo) ? ' editado' : '';
-    var bloqueio = ObrasStore.podeAlterar() && !c.somenteLeitura ? '' : ' disabled';
+    var bloqueio = ObrasStore.podeAlterarObra(r.uid) && !c.somenteLeitura ? '' : ' disabled';
     var entrada;
     if (c.tipo === 'lista') {
       var opcoes = ObrasStore.listas()[c.campo] || [];
@@ -956,7 +970,7 @@ var ObrasPainel = (function() {
 
   function aoEditarFicha(e) {
     var t = e.target;
-    if (fichaMulti && t.dataset.campo && ObrasStore.podeAlterar()) {
+    if (fichaMulti && t.dataset.campo && fichaMulti.every(ObrasStore.podeAlterarObra)) {
       var cm = campo(t.dataset.campo), vm = t.value.trim();
       if (vm === '__varios__') return;
       if (cm.tipo === 'numero') vm = vm === '' ? null : Number(vm);
@@ -964,7 +978,7 @@ var ObrasPainel = (function() {
       renderFichaMulti();
       return;
     }
-    if (!fichaUid || !t.dataset.campo || !ObrasStore.podeAlterar()) return;
+    if (!fichaUid || !t.dataset.campo || !ObrasStore.podeAlterarObra(fichaUid)) return;
     var c = campo(t.dataset.campo);
     var v = t.value.trim();
     if (c.tipo === 'numero') v = v === '' ? null : Number(v);
@@ -1003,7 +1017,7 @@ var ObrasPainel = (function() {
     var corpo = $('obrFichaCorpo');
     var html = '';
     var propondo = ObrasStore.modoProposta();
-    if (ObrasStore.podeAlterar()) {
+    if (ObrasStore.podeAlterar() && !ObrasStore.ehFiltro()) {   // notas e tramitação: só na tabela da origem
       html += '<form class="form-tramite" id="obrFormNota"><h4>Registrar nota</h4><div class="form-grade">' +
         '<div class="campo"><label>Data</label><input type="date" name="data" required value="' + hojeIso() + '" max="' + hojeIso() + '"></div>' +
         '<div class="campo"><label>SEI (opcional)</label><input name="sei"></div>' +
@@ -1138,7 +1152,7 @@ var ObrasPainel = (function() {
     var aprovador = ObrasStore.podeAprovarAlgo();
     b.hidden = !aprovador && !ObrasStore.podeAlterar();
     if (b.hidden) return;
-    var pendentes = ObrasStore.propostas().filter(function(p) { return p.situacao === 'pendente'; });
+    var pendentes = ObrasStore.propostas().filter(function(p) { return p.situacao === 'pendente' && (!ObrasStore.ehFiltro() || (p.obra_uid && ObrasStore.obter(p.obra_uid))); });
     var decidir = pendentes.filter(ObrasStore.podeDecidir).length;
     var minhas = pendentes.filter(function(p) { return p.criado_por === eu(); }).length;
     var n = aprovador ? decidir : minhas;
@@ -1218,7 +1232,11 @@ var ObrasPainel = (function() {
   function renderAprovacoes() {
     var aprovador = ObrasStore.podeAprovarAlgo();
     function minha(p) { return p.criado_por === eu(); }
-    var todas = ObrasStore.propostas().filter(function(p) { return minha(p) || Acesso.podeAprovar(ORIGEM, p.perfil_autor, p.criado_por); });
+    // Filtros (FUNDEINFRA/TARE): só as propostas da pessoa para obras desta tabela (aprovar é na origem da obra).
+    var todas = ObrasStore.propostas().filter(function(p) {
+      if (ObrasStore.ehFiltro()) return minha(p) && p.obra_uid && !!ObrasStore.obter(p.obra_uid);
+      return minha(p) || Acesso.podeAprovar(ORIGEM, p.perfil_autor, p.criado_por);
+    });
     var decidir = todas.filter(function(p) { return p.situacao === 'pendente' && !minha(p); });
     var minhas = todas.filter(function(p) { return p.situacao === 'pendente' && minha(p); });
     var dec = todas.filter(function(p) { return p.situacao !== 'pendente'; });
@@ -1565,6 +1583,7 @@ var ObrasPainel = (function() {
         ObrasTracado.encerrar();
         $('obrUi').classList.toggle('somente-leitura', !ObrasStore.podeAlterar());
         $('obrUi').classList.toggle('sem-pleno', !ObrasStore.podeGravar());
+        $('obrUi').classList.toggle('eh-filtro', ObrasStore.ehFiltro());   // FUNDEINFRA/TARE: sem Nova obra e Excluir
         recarregarGrade();
         if (fichaUid) { if (ObrasStore.lista().some(function(r) { return r.uid === fichaUid; })) renderFicha(); else fecharFicha(); }
       }

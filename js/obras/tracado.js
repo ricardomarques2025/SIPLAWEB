@@ -22,7 +22,7 @@ var ObrasTracado = (function() {
   function feicao(v) { var p = partes(v), i = indices()[p[0]]; return i ? i[p[1]] : null; }
   function propsDe(v) { var f = feicao(v); return f ? f.properties || {} : null; }
   function obra() { return ObrasStore.obter(uid); }
-  function podeEditar() { return ObrasStore.podeAlterar(); }   // editor basico tambem (vira proposta)
+  function podeEditar() { return ObrasStore.podeAlterarObra(uid); }   // editor basico tambem (vira proposta); FUNDEINFRA/TARE: pela origem da obra
   function vinculosAtuais() { return (ObrasStore.valorAtual(uid, 'vinculos') || []).slice(); }
   function vinculosOriginais() { return (obra().vinculos || []).slice(); }
   function pontoAtual() { var g = ObrasStore.valorAtual(uid, 'geom'); return g && g.type === 'Point' ? g.coordinates : null; }

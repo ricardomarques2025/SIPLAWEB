@@ -21,14 +21,24 @@ var ObrasStore = (function() {
   var ouvintes = [];
 
   // Tabelas FUNDEINFRA e TARE (17/11/2026): são filtros das obras da DOR e da DPJ pela fonte do recurso
-  // (Acesso.filtrosFonte), só para consulta; editar, propor e aprovar continuam na origem de cada obra. As obras
-  // antigas das origens FUNDEINFRA e TARE (backup) não entram.
+  // (Acesso.filtrosFonte). Desde 30/11/2026 os ATRIBUTOS (tabela, ficha, Editar atributos, traçado) se editam nelas:
+  // cada obra é gravada ou proposta pela origem dela (DOR/DPJ), conforme o perfil da pessoa naquela origem; quem não
+  // tem a origem da obra só consulta aquela linha. Criar, excluir, tramitar, notas e aprovar continuam na origem.
+  // As obras antigas das origens FUNDEINFRA e TARE (backup) não entram.
   function ehFiltro() { return Acesso.ehFiltroFonte(origem); }
   // Grupo de origens (PGE, 18/11/2026): tabela única EDITÁVEL com as obras das origens do grupo; cada obra é gravada,
   // proposta e aprovada pela origem dela (o banco aceita quem tem a área do grupo: script 028).
   function ehGrupo() { return Acesso.ehGrupoOrigens(origem); }
   function daTabela(o) { return ehFiltro() ? Acesso.ehObraDoFiltro(origem, o) : Acesso.origensDoGrupo(origem).indexOf(o.origem) !== -1; }
-  function modoProposta() { return !ehFiltro() && Acesso.podePropor(origem) && !Acesso.podeEditar(origem); }
+  // Área cuja permissão vale para a obra: a origem dela nos filtros; a da tabela nas demais (inclusive no grupo PGE).
+  function areaDaObra(r) { return ehFiltro() ? (r && r.origem) : origem; }
+  function origensDoFiltro() { return Acesso.filtrosFonte[origem].origens; }
+  function propoeEm(area) { return !!area && Acesso.podePropor(area) && !Acesso.podeEditar(area); }
+  // Tudo vira proposta? Nos filtros: se em alguma das origens a pessoa só propõe (rótulos); a gravação decide por obra.
+  function modoProposta() { return ehFiltro() ? origensDoFiltro().some(propoeEm) : propoeEm(origem); }
+  function propoeObra(r) { return propoeEm(areaDaObra(r)); }
+  function podeAlterar() { return !visao && (ehFiltro() ? origensDoFiltro().some(Acesso.podePropor) : Acesso.podePropor(origem)); }
+  function podeAlterarObra(uid) { var r = registros.get(uid); return !!r && !visao && Acesso.podePropor(areaDaObra(r)); }
   // Linha do tempo (js/linha_tempo.js): { codigo: [etapa, status] } da data escolhida; null = hoje.
   // Na data passada a tabela mostra só as obras que existiam, com a etapa/status de então, e fica só leitura.
   var visao = null;
@@ -106,10 +116,11 @@ var ObrasStore = (function() {
     });
   }
 
+  // Nos filtros: as propostas da DOR e da DPJ (o relógio das linhas e "Minhas propostas" mostram só as obras da tabela).
   function carregarPropostas() {
-    if (ehFiltro()) { propostas = []; emitir('propostas'); return Promise.resolve(); }
     var desde = new Date(Date.now() - 30 * 864e5).toISOString();
-    return sb.from('propostas').select('*').in('origem', Acesso.origensDoGrupo(origem)).or('situacao.eq.pendente,decidido_em.gte.' + desde)
+    var origens = ehFiltro() ? origensDoFiltro() : Acesso.origensDoGrupo(origem);
+    return sb.from('propostas').select('*').in('origem', origens).or('situacao.eq.pendente,decidido_em.gte.' + desde)
       .order('pid', { ascending: false }).limit(300)
       .then(function(res) { if (res.error) throw erro(res.error); propostas = res.data; emitir('propostas'); });
   }
@@ -168,16 +179,18 @@ var ObrasStore = (function() {
   // (e a data na linha do tempo), a nao ser que a propria data de referencia tenha sido editada.
   function salvar(dataFato) {
     var itens = resumoPendentes();
-    var resultado = { gravadas: [], recusadas: [], proposta: modoProposta() };
+    // propostas: as que viraram proposta (nos filtros, quem só propõe na origem da obra); gravadas: as gravadas direto.
+    var resultado = { gravadas: [], propostas: [], recusadas: [], proposta: modoProposta() };
     var espelhadas = {};   // obras vinculadas/desvinculadas (o banco as altera também: script 026)
     return itens.reduce(function(fila, item) {
       return fila.then(function() {
         var r = registros.get(item.uid);
+        var propor = ehFiltro() ? propoeObra(r) : resultado.proposta;
         var mudancas = Object.assign({}, pendentes.get(item.uid));
         if (mudancas.sei) mudancas.sei = String(mudancas.sei).replace(/\D/g, '');
         if (Object.prototype.hasOwnProperty.call(mudancas, 'geom')) mudancas.geom = paraEwkt(mudancas.geom);
         if (item.mudaSituacao && dataFato && !Object.prototype.hasOwnProperty.call(mudancas, 'data_referencia')) mudancas.data_referencia = dataFato;
-        if (resultado.proposta) {
+        if (propor) {
           return sb.rpc('propor', { p_obra: item.uid, p_mudancas: mudancas, p_versao: r.versao }).then(function(res) {
             if (res.error) {
               resultado.recusadas.push({ codigo: item.codigo, motivo: res.error.message });
@@ -185,7 +198,7 @@ var ObrasStore = (function() {
               return;
             }
             pendentes.delete(item.uid);
-            resultado.gravadas.push(item.codigo);
+            resultado.propostas.push(item.codigo);
           });
         }
         return sb.from('obras').update(mudancas).eq('uid', item.uid).eq('versao', r.versao).select(COLUNAS).then(function(res) {
@@ -210,7 +223,7 @@ var ObrasStore = (function() {
       registros.forEach(function(o, uid) { if (espelhadas[o.codigo] && !pendentes.has(uid)) uids.push(uid); });
       return Promise.all(uids.map(recarregarObra));
     }).then(function() {
-      return resultado.proposta ? carregarPropostas() : null;
+      return resultado.propostas.length ? carregarPropostas() : null;
     }).then(function() { emitir('salvo'); return resultado; });
   }
 
@@ -354,7 +367,8 @@ var ObrasStore = (function() {
     // sem aprovação (admin ou perfil com "gravar"); modoProposta: propõe sem gravar (tudo vira proposta);
     // podeAprovarAlgo: decide propostas de alguém nesta origem (pleno, gerenciador...); podeDecidir(p): esta proposta.
     ehGrupo: ehGrupo,
-    podeAlterar: function() { return !visao && !ehFiltro() && Acesso.podePropor(origem); },
+    // Nos filtros (FUNDEINFRA/TARE): podeAlterar = edita alguma linha; podeAlterarObra(uid) = esta linha (origem dela).
+    podeAlterar: podeAlterar, podeAlterarObra: podeAlterarObra, propoeObra: propoeObra,
     podeGravar: function() { return !visao && !ehFiltro() && Acesso.podeEditar(origem); },
     podeAprovarAlgo: function() { return !visao && !ehFiltro() && Acesso.aprovaNaArea(origem); },
     ehFiltro: ehFiltro,

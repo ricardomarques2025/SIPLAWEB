@@ -59,6 +59,8 @@
 
 /* Niveis e aprovacoes (editor basico propoe, editor pleno decide). */
 .obr-ui.sem-pleno .so-pleno { display: none !important; }
+/* Tabelas FUNDEINFRA e TARE (filtros DOR+DPJ, 30/11/2026): editam atributos, mas criar e excluir só na origem. */
+.obr-ui.eh-filtro .nao-filtro { display: none !important; }
 .obr-ui .obr-contagem { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: #e2e8f0; color: var(--texto); font-size: 11px; font-weight: 700; text-align: center; }
 .obr-ui #obrAprovacoes.tem-pendente { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
 .obr-ui #obrAprovacoes.tem-pendente .obr-contagem { background: #f59e0b; color: #fff; }
