@@ -516,7 +516,15 @@
     q('.titulo-mapa').textContent = [o.rodovia, o.descricao].filter(Boolean).join(', ');
     q('.legenda').innerHTML = legendaHTML();
     q('.tabela-rodape th:nth-child(4)').textContent = (CONFIG_ORIGEM[o.origem] || {}).trecho || 'DESCRIÇÃO';
-    q('.tabela-rodape tbody tr').innerHTML = [num(o), o.rodovia, o.intervencao, o.descricao, fmtKm(o.ext_contrato_km), o.status, o.fonte, o.sei, o.contrato]
+    // Valor do projeto (30/11/2026): coluna depois do STATUS, só quando a obra tem o valor (DPL, DPJ).
+    const comValor = !vazio(o.valor_projeto);
+    if (comValor) {
+      q('.tabela-rodape').classList.add('com-valor');
+      q('.tabela-rodape col.c-sta').insertAdjacentHTML('afterend', '<col class="c-val">');
+      q('.tabela-rodape th:nth-child(6)').insertAdjacentHTML('afterend', '<th>VALOR DO PROJETO</th>');
+    }
+    q('.tabela-rodape tbody tr').innerHTML = [num(o), o.rodovia, o.intervencao, o.descricao, fmtKm(o.ext_contrato_km), o.status]
+      .concat(comValor ? [fmtReais(o.valor_projeto)] : [], [o.fonte, o.sei, o.contrato])
       .map(v => '<td>' + esc(v) + '</td>').join('');
     CadernoMapa.caberTabela(q('.tabela-rodape'), folha);
     q('.numero-pagina').textContent = numero == null ? '' : numero;

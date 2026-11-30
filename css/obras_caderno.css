@@ -15,6 +15,10 @@
 .tabela-rodape col.c-fon { width: 20mm; }
 .tabela-rodape col.c-pro { width: 27mm; }
 .tabela-rodape col.c-con { width: 18mm; }
+/* Valor do projeto (30/11/2026): entra depois do STATUS quando a obra tem valor; trecho e status cedem o espaço. */
+.tabela-rodape col.c-val { width: 26mm; }
+.tabela-rodape.com-valor col.c-tre { width: 41mm; }
+.tabela-rodape.com-valor col.c-sta { width: 26mm; }
 .tabela-rodape th { font-size: 6.6pt; }
 .tabela-rodape td:nth-child(1), .tabela-rodape td:nth-child(5), .tabela-rodape td:nth-child(8) { white-space: nowrap; }
 
