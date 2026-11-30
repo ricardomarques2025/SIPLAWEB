@@ -353,7 +353,7 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-11-30.01';
+  var VERSAO_SITE = '2026-11-30.02';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
@@ -363,7 +363,8 @@ var Acesso = (function() {
     ['3.26', '30/11/2026', [
       'Tabelas FUNDEINFRA e TARE editáveis: os atributos das obras (tabela, ficha, Editar atributos e traçado) podem ser alterados ali mesmo, e a mudança vai direto para a obra na origem dela (DOR ou DPJ).',
       'Vale a sua permissão na origem de cada obra: quem grava direto na DPJ grava; quem só propõe gera uma proposta para a DPJ aprovar; nas obras de uma origem em que você só consulta, a linha fica travada.',
-      'Criar, excluir, tramitar, registrar notas e aprovar continuam na tabela da origem (DOR ou DPJ).'
+      'Criar, excluir, tramitar, registrar notas e aprovar continuam na tabela da origem (DOR ou DPJ).',
+      'DPJ: coluna "Valor do projeto" visível na tabela, com o mesmo valor da DPL nas obras que existem nas duas.'
     ], [
       'Agora dá para editar as obras direto na tabela do FUNDEINFRA (e do TARE): a mudança vale na obra da DOR ou da DPJ, conforme a sua permissão em cada uma.'
     ]],
