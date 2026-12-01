@@ -353,13 +353,22 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-11-30.07';
+  var VERSAO_SITE = '2026-12-01.01';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.27', '01/12/2026', [
+      'Obras de arte do PGE (GME, GMK, PGE1, GPP, PGE3, PGE4) atualizadas pela planilha nova (PGE_Ricardo.xlsx): tabelas com as colunas dela, na mesma ordem.',
+      'FASE com 10 valores (Projeto em planejamento, em licitação, em execução, concluído; Obra não iniciada, em licitação, em execução, concluída; Integrada em licitação, contratada). Ao mudar a FASE, a etapa e o status mudam juntos (regra no banco, script 034), e o mapa acompanha.',
+      '"Etapa da fase" passou a se chamar "Observação da fase".',
+      'Campo novo Nº PONTO (Ponto 1, Ponto 2...), para os bueiros do mesmo município; aparece na tabela do PGE, na ficha e no popup.',
+      'LOTE único na tabela do PGE (lote de projeto); SITUAÇÃO e LOTE DE OBRA saíram da tabela e continuam em "Colunas".'
+    ], [
+      'As tabelas das obras de arte (PGE) seguem a planilha nova: a FASE mostra onde cada obra está, e o mapa acompanha sozinho.'
+    ]],
     ['3.26', '30/11/2026', [
       'Tabelas FUNDEINFRA e TARE editáveis: os atributos das obras (tabela, ficha, Editar atributos e traçado) podem ser alterados ali mesmo, e a mudança vai direto para a obra na origem dela (DOR ou DPJ).',
       'Vale a sua permissão na origem de cada obra: quem grava direto na DPJ grava; quem só propõe gera uma proposta para a DPJ aprovar; nas obras de uma origem em que você só consulta, a linha fica travada.',

@@ -66,7 +66,10 @@ var CAMPOS_OBRA = [
   { campo: 'altura_m', titulo: 'Altura (m)', tipo: 'numero', largura: 100, oculta: true, grupo: 'Estrutura' },
   { campo: 'area_m2', titulo: 'Área (m²)', tipo: 'numero', largura: 100, oculta: true, grupo: 'Estrutura' },
   { campo: 'custo_preliminar', titulo: 'Custo preliminar', tipo: 'numero', moeda: true, largura: 150, oculta: true, grupo: 'Estrutura' },
-  { campo: 'etapa_fase', titulo: 'Etapa da fase', tipo: 'texto', largura: 220, grupo: 'Situação' },
+  // Observação da fase (até 01/12/2026 "Etapa da fase"; renomeada com a planilha PGE_Ricardo.xlsx, script 034)
+  { campo: 'etapa_fase', titulo: 'Observação da fase', tipo: 'texto', largura: 220, grupo: 'Situação' },
+  // Nº do ponto (script 034): distingue os bueiros do mesmo município ("Ponto 1", "Ponto 2"...)
+  { campo: 'ponto', titulo: 'Nº do ponto', tipo: 'texto', largura: 90, oculta: true, grupo: 'Localização' },
   { campo: 'regional', titulo: 'Regional', tipo: 'texto', largura: 80, oculta: true, grupo: 'Localização' },
   { campo: 'superficie', titulo: 'Superfície da rodovia', tipo: 'texto', largura: 110, oculta: true, grupo: 'Localização' },
   { campo: 'trecho_inicial', titulo: 'Trecho inicial', tipo: 'texto', largura: 220, oculta: true, grupo: 'Localização' },
@@ -87,9 +90,11 @@ var CAMPOS_OBRA = [
 ];
 
 // Origens da Base Geral do PGE (18/11/2026, pedido do usuário: "ordem e campos condizentes com a planilha, para
-// facilitar as edições"): nessas tabelas as colunas seguem a ordem e os nomes da planilha
-// (Base_Geral_NOVA AVALIAÇÃO_OAE.xlsx, aba GERAL) e ficam todas visíveis; o Código da obra (OB26-...) continua
-// fixo à esquerda e os campos só do sistema ficam no fim, ocultos. Nas demais origens nada muda.
+// facilitar as edições"): nessas tabelas as colunas seguem a ordem e os nomes da planilha e ficam todas visíveis; o
+// Código da obra (OB26-...) continua fixo à esquerda e os campos só do sistema ficam no fim, ocultos. Nas demais
+// origens nada muda. Desde 01/12/2026 a planilha é a PGE_Ricardo.xlsx (aba PGE): Nº PONTO; LOTE único (= lote de
+// projeto); FASE = campo `fase` (10 valores; o banco deriva dela etapa e status, gatilho fase_pge do script 034);
+// OBSERVAÇÃO DA FASE = etapa_fase; saíram SITUAÇÃO (status) e LOTE DE OBRA (lote), que ficam entre os ocultos.
 // PGE = tabela única do Programa de Gestão de Estruturas (as 6 origens juntas; Acesso.gruposOrigens).
 var ORIGENS_PLANILHA_PGE = ['GME', 'GMK', 'PGE1', 'GPP', 'PGE3', 'PGE4', 'PGE'];
 var COLUNAS_PLANILHA_PGE = [
@@ -97,12 +102,13 @@ var COLUNAS_PLANILHA_PGE = [
   ['pge_item', 'ITEM'], ['regional', 'REGIONAL'], ['curso_dagua', "CURSO D'ÁGUA"],
   ['sre', 'S.R.E'], ['trecho_inicial', 'TRECHO INICIAL'], ['trecho_final', 'TRECHO FINAL'], ['municipio', 'MUNICÍPIOS'],
   ['descricao', 'DESCRIÇÃO DO OBJETO'], ['estrutura', 'ESTRUTURA PREVISTA'], ['intervencao', 'INTERVENÇÃO (OAE/OAC)'],
-  ['superficie', 'SITUAÇÃO SUPERFÍCIE'], ['rodovia', 'RODOVIAS'], ['latitude', 'LATITUDE'], ['longitude', 'LONGITUDE'], ['extensao_m', 'EXT. (m)'], ['altura_m', 'ALTURA (m)'],
-  ['largura_m', 'LARGURA (m)'], ['area_m2', 'ÁREA (m²)'], ['fonte', 'RECURSO'], ['custo_preliminar', 'CUSTO PRELIMINAR'],
-  ['lote_projeto', 'LOTE DE PROJETO'], ['etapa', 'FASE'], ['etapa_fase', 'ETAPA DA FASE'], ['status', 'SITUAÇÃO'],
+  ['superficie', 'SITUAÇÃO SUPERFÍCIE'], ['rodovia', 'RODOVIAS'], ['ponto', 'Nº PONTO'], ['latitude', 'LATITUDE'], ['longitude', 'LONGITUDE'],
+  ['extensao_m', 'EXT. (m)'], ['altura_m', 'ALTURA (m)'], ['largura_m', 'LARGURA (m)'], ['area_m2', 'ÁREA (m²)'],
+  ['fonte', 'RECURSO'], ['custo_preliminar', 'CUSTO PRELIMINAR'],
+  ['lote_projeto', 'LOTE'], ['fase', 'FASE'], ['etapa_fase', 'OBSERVAÇÃO DA FASE'],
   ['projeto_inicio', 'DATA DE INÍCIO (PROJETO)'], ['projeto_termino', 'DATA DE TÉRMINO (PROJETO)'], ['valor_projeto', 'VALOR DO PROJETO'],
   ['sei_projeto', 'Nº PROCESSO SEI (PROJETO)'], ['contrato_projeto', 'Nº DO CONTRATO (PROJETO)'], ['convenio', 'Nº CONVÊNIO'],
-  ['sei_convenio', 'Nº PROCESSO SEI CONVÊNIO'], ['lote', 'LOTE DE OBRA'], ['obra_inicio', 'DATA DE INÍCIO (OBRA)'],
+  ['sei_convenio', 'Nº PROCESSO SEI CONVÊNIO'], ['obra_inicio', 'DATA DE INÍCIO (OBRA)'],
   ['obra_termino', 'DATA DE TÉRMINO (OBRA)'], ['valor_contrato', 'VALOR DA OBRA'],
   // "sei" = processo principal da obra (o da obra; se ainda não há, o do projeto: importação de 18/11/2026)
   ['sei', 'Nº PROCESSO SEI (OBRA)'], ['contrato', 'Nº DO CONTRATO (OBRA)'], ['avanco_fisico', 'AVANÇO FÍSICO DA OBRA (%)'],

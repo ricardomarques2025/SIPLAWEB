@@ -6482,10 +6482,11 @@ map.addControl(new LogoMapaControl());
   var CAMPOS_CARTAO_OBRA = [
     { chave: 'FASE', rotulo: 'Fase' },
     // Base Geral do PGE (GME, GMK, PGE; 18/11/2026)
-    { chave: 'ETAPA_FASE', rotulo: 'Etapa da fase' },
+    { chave: 'ETAPA_FASE', rotulo: 'Observação da fase' },
     { chave: 'OBRAS_VINCULADAS', rotulo: 'Obras vinculadas' },
     { chave: 'CODIGO_PGE', rotulo: 'Código PGE' },
     { chave: 'ESTRUTURA', rotulo: 'Estrutura prevista' },
+    { chave: 'PONTO', rotulo: 'Nº do ponto' },
     { chave: 'CURSO_DAGUA', rotulo: "Curso d'água" },
     { chave: 'EXTENSAO_M', rotulo: 'Extensão', sufixo: ' m' },
     { chave: 'SEI', rotulo: 'Processo' },
