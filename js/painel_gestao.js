@@ -438,8 +438,8 @@
   }
   // Colunas longas (01/12/2026): as decididas mostram só o período escolhido (padrão 7 dias) e cada coluna abre com
   // KB_LIMITE cartões; "Mostrar mais" acrescenta outros KB_LIMITE.
-  // Aprovadas, Recusadas e Canceladas começam fechadas (só o número no título); abrem ao clicar no título.
-  var KB_LIMITE = 25, kbMostrar = {}, kbAbertas = {};
+  // Aprovadas, Recusadas e Canceladas começam recolhidas (as 3 mais recentes); abrem no título ou em "Mostrar mais".
+  var KB_LIMITE = 25, KB_FECHADA = 3, kbMostrar = {}, kbAbertas = {};
   function renderKanban() {
     var termo = $('kbBusca').value.trim().toLowerCase(), area = $('kbArea').value, fonte = $('kbFonte').value, autor = $('kbAutor').value, meu = $('kbMeu').checked;
     var dias = Number($('kbPeriodo').value) || DIAS, corte = new Date(Date.now() - dias * 864e5).toISOString();
@@ -461,14 +461,13 @@
         if (col[0] === 'pendente') { var da = podeDecidir(a), db = podeDecidir(b); if (da !== db) return da ? -1 : 1; return a.p.criado_em < b.p.criado_em ? -1 : 1; }
         return (a.p.decidido_em || '') < (b.p.decidido_em || '') ? 1 : -1;
       });
-      var total = itens.length, limite = kbMostrar[col[0]] || KB_LIMITE;
-      itens = itens.slice(0, limite);
+      // Decididas recolhidas mostram só as KB_FECHADA mais recentes; abertas, KB_LIMITE por vez.
       var fechavel = col[0] !== 'pendente', fechada = fechavel && !kbAbertas[col[0]];
-      if (fechada) return '<section class="pn-kb-coluna pn-kb-' + col[0] + ' pn-kb-fechada"><h4>' +
-        '<button type="button" class="pn-kb-abrir" data-kb-abrir="' + col[0] + '"' + (total ? '' : ' disabled') + ' title="' + (total ? 'Mostrar os cartões' : 'Nenhum cartão') + '">' +
-        '<span>' + (total ? '▸ ' : '') + col[1] + '</span><span>' + total + '</span></button></h4></section>';
-      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + (fechavel
-        ? '<button type="button" class="pn-kb-abrir" data-kb-abrir="' + col[0] + '" title="Recolher"><span>▾ ' + col[1] + '</span><span>' + total + '</span></button>'
+      var total = itens.length, limite = fechada ? KB_FECHADA : kbMostrar[col[0]] || KB_LIMITE;
+      itens = itens.slice(0, limite);
+      var abreMais = fechavel && total > KB_FECHADA;
+      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + (abreMais
+        ? '<button type="button" class="pn-kb-abrir" data-kb-abrir="' + col[0] + '" title="' + (fechada ? 'Mostrar todas' : 'Recolher') + '"><span>' + (fechada ? '▸ ' : '▾ ') + col[1] + '</span><span>' + total + '</span></button>'
         : col[1] + ' <span>' + total + '</span>') + '</h4><div class="pn-kb-lista">' +
         (itens.length ? itens.map(function(x) {
           var p = x.p, d = descrever(x), minha = podeDecidir(x);
@@ -481,7 +480,7 @@
             (col[0] === 'pendente' ? '<small class="pn-kb-decide">Decide: ' + esc(quemDecide(x)) + '</small>'
               : '<small>' + esc(SITUACAO_PROPOSTA[p.situacao]) + (p.decidido_por && p.decidido_por !== p.criado_por ? ' por ' + esc(nomes[p.decidido_por] || '—') : '') + ' · ' + idade(p.decidido_em) + '</small>') +
             (d.conflito ? '<small class="pn-kb-conflito">alterado depois da proposta</small>' : '') + '</button>';
-        }).join('') + (total > limite ? '<button type="button" class="pn-kb-mais" data-kb-mais="' + col[0] + '">Mostrar mais (' + (total - limite) + ')</button>' : '')
+        }).join('') + (total > limite ? '<button type="button" class="pn-kb-mais" ' + (fechada ? 'data-kb-abrir' : 'data-kb-mais') + '="' + col[0] + '">Mostrar mais (' + (total - limite) + ')</button>' : '')
           : '<div class="vazio">Nada aqui.</div>') + '</div></section>';
     }).join('');
   }

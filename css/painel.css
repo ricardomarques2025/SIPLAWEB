@@ -268,3 +268,4 @@ button.pn-linha:hover, button.pn-linha:focus-visible { background: var(--fundo);
 .pn-kb-abrir:hover span:first-child { text-decoration: underline; }
 .pn-kb-abrir:disabled { cursor: default; text-decoration: none; }
 .pn-kb-fechada h4 { margin-bottom: 2px; }
+.pn-aba-cont[hidden] { display: none !important; }
