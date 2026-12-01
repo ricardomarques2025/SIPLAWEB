@@ -29,7 +29,7 @@ var ObrasStore = (function() {
   // Grupo de origens (PGE, 18/11/2026): tabela única EDITÁVEL com as obras das origens do grupo; cada obra é gravada,
   // proposta e aprovada pela origem dela (o banco aceita quem tem a área do grupo: script 028).
   function ehGrupo() { return Acesso.ehGrupoOrigens(origem); }
-  function daTabela(o) { return ehFiltro() ? Acesso.ehObraDoFiltro(origem, o) : Acesso.origensDoGrupo(origem).indexOf(o.origem) !== -1; }
+  function daTabela(o) { return ehFiltro() ? Acesso.ehObraDoFiltro(origem, o) : Acesso.origensDoGrupo(origem).indexOf(o.origem) !== -1 && !Acesso.soNoFiltro(o); }
   // Área cuja permissão vale para a obra: a origem dela nos filtros; a da tabela nas demais (inclusive no grupo PGE).
   function areaDaObra(r) { return ehFiltro() ? (r && r.origem) : origem; }
   function origensDoFiltro() { return Acesso.filtrosFonte[origem].origens; }
@@ -108,7 +108,8 @@ var ObrasStore = (function() {
     ]).then(function(r) {
       registros = new Map();
       pendentes = new Map();
-      r[0].forEach(guardar);
+      // Fundeinfra concluída/inaugurada (Acesso.soNoFiltro): só na tabela FUNDEINFRA, não na da DOR/DPJ (01/12/2026)
+      r[0].filter(function(o) { return ehFiltro() || !Acesso.soNoFiltro(o); }).forEach(guardar);
       listas = {};
       (r[1].data || []).forEach(function(l) { (listas[l.campo] = listas[l.campo] || []).push(l.valor); });
       nomes = new Map((r[2].data || []).map(function(n) { return [n.user_id, n.nome]; }));
