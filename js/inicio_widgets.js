@@ -132,8 +132,9 @@
     aprovacoes: function(corpo) {
       return pendencias().then(function(n) {
         var aprova = !!perfil.admin || Object.keys(perfil.areas || {}).some(Acesso.aprovaNaArea);
-        corpo.innerHTML = '<div class="wg-nums">' + (aprova ? '<div' + (n.paraMim ? ' class="alerta"' : '') + '><b>' + n.paraMim + '</b>para você decidir</div>' : '') +
-          '<div><b>' + n.minhas + '</b>suas aguardando</div></div>' +
+        // Cada número abre o Painel direto no bloco certo (01/12/2026).
+        corpo.innerHTML = '<div class="wg-nums">' + (aprova ? '<a href="painel.html#para-aprovar" title="Abrir as propostas para você aprovar"' + (n.paraMim ? ' class="alerta"' : '') + '><b>' + n.paraMim + '</b>para você decidir</a>' : '') +
+          '<a href="painel.html#minhas" title="Abrir as suas propostas"><b>' + n.minhas + '</b>suas aguardando</a></div>' +
           '<p class="wg-vazio">' + (aprova && n.paraMim ? 'Há propostas esperando a sua aprovação.' : n.minhas ? 'Suas propostas ainda aguardam decisão.' : 'Nada pendente.') + '</p>';
       });
     },

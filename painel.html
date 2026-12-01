@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/inicio_painel.css?v=2026-12-01.02" />
-  <link rel="stylesheet" href="css/usuarios.css?v=2026-12-01.02" />
+  <link rel="stylesheet" href="css/inicio_painel.css?v=2026-12-01.03" />
+  <link rel="stylesheet" href="css/usuarios.css?v=2026-12-01.03" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/painel.css?v=2026-12-01.02" />
-  <link rel="stylesheet" href="css/previa_tracado.css?v=2026-12-01.02" />
+  <link rel="stylesheet" href="css/painel.css?v=2026-12-01.03" />
+  <link rel="stylesheet" href="css/previa_tracado.css?v=2026-12-01.03" />
 </head>
 <body>
   <header class="topo">
@@ -79,6 +79,7 @@
         <select id="kbArea" title="Área"><option value="">Todas as áreas</option></select>
         <select id="kbFonte" title="Tipo"><option value="">Obras, jurisdição e camadas</option><option value="obras">Obras</option><option value="jurisdicao">Jurisdição</option><option value="camadas">Camadas</option></select>
         <select id="kbAutor" title="Quem propôs"><option value="">Todos os autores</option></select>
+        <select id="kbPeriodo" title="Decididas de quando"><option value="7">Decididas: últimos 7 dias</option><option value="15">Decididas: últimos 15 dias</option><option value="30">Decididas: últimos 30 dias</option></select>
         <label class="chk"><input type="checkbox" id="kbMeu"> Só o que eu decido</label>
         <span class="pn-nota" id="kbResumo"></span>
       </div>
@@ -129,11 +130,11 @@
   <div class="toasts" id="toasts"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/acesso.js?v=2026-12-01.02"></script>
-  <script src="js/obras/config.js?v=2026-12-01.02"></script>
-  <script src="js/jurisdicao/config.js?v=2026-12-01.02"></script>
+  <script src="js/acesso.js?v=2026-12-01.03"></script>
+  <script src="js/obras/config.js?v=2026-12-01.03"></script>
+  <script src="js/jurisdicao/config.js?v=2026-12-01.03"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/previa_tracado.js?v=2026-12-01.02"></script>
-  <script src="js/painel_gestao.js?v=2026-12-01.02"></script>
+  <script src="js/previa_tracado.js?v=2026-12-01.03"></script>
+  <script src="js/painel_gestao.js?v=2026-12-01.03"></script>
 </body>
 </html>

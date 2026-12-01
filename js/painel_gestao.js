@@ -35,31 +35,39 @@
   function eu() { return perfil.user_id; }
   function nomeOrigem(c) { var o = origens.find(function(x) { return x.codigo === c; }); return o ? o.nome : c; }
 
-  // Leitura paginada (a API devolve no máximo 1000 linhas por consulta).
+  // Leitura paginada (a API devolve no máximo 1000 linhas por consulta). A 1ª página traz o total; as demais vêm em
+  // paralelo (antes eram uma depois da outra: o histórico de 30 dias, ~6 mil linhas, levava 7 idas ao banco em fila).
   function tudo(montar) {
-    var linhas = [];
-    function pagina(i) {
-      return montar().range(i, i + POR_PAGINA - 1).then(function(res) {
-        if (res.error) throw new Error(res.error.message);
-        linhas = linhas.concat(res.data);
-        return res.data.length === POR_PAGINA ? pagina(i + POR_PAGINA) : linhas;
-      });
-    }
-    return pagina(0);
+    return montar({ count: 'exact' }).range(0, POR_PAGINA - 1).then(function(res) {
+      if (res.error) throw new Error(res.error.message);
+      var total = res.count, pags = [];
+      if (total == null) {   // sem total: segue página a página
+        var linhas = res.data;
+        var seguir = function(i) {
+          return montar().range(i, i + POR_PAGINA - 1).then(dados).then(function(d) { linhas = linhas.concat(d); return d.length === POR_PAGINA ? seguir(i + POR_PAGINA) : linhas; });
+        };
+        return res.data.length === POR_PAGINA ? seguir(POR_PAGINA) : linhas;
+      }
+      for (var i = POR_PAGINA; i < total; i += POR_PAGINA) pags.push(montar().range(i, i + POR_PAGINA - 1).then(dados));
+      return Promise.all(pags).then(function(r) { return res.data.concat.apply(res.data, r); });
+    });
   }
   function dados(res) { if (res.error) throw new Error(res.error.message); return res.data; }
 
   // ---------- Carga ----------
+  var cargaRapida = null;   // nomes + propostas: o kanban e as aprovações não esperam as obras e o histórico
   function carregar() {
     var desde = new Date(Date.now() - DIAS * 864e5).toISOString();
     var veJur = Acesso.podeVer('JURISDICAO');
+    var pNomes = sb.rpc('nomes').then(dados).then(function(lista) { nomes = {}; lista.forEach(function(u) { nomes[u.user_id] = u.nome; }); });
+    cargaRapida = Promise.all([pNomes, carregarPropostas()]);
     return Promise.all([
       sb.from('origens').select('codigo,nome,ordem').eq('ativa', true).order('ordem').then(dados),
-      tudo(function() { return sb.from('obras').select('uid,codigo,origem,fonte,etapa,status,municipio,ext_contrato_km,data_referencia').is('excluido_em', null).order('codigo'); }),
-      tudo(function() { return sb.from('historico').select('quando,acao').gte('quando', desde).order('hid'); }),
-      veJur ? tudo(function() { return sbJur.from('alteracoes').select('uid,codigo,situacao,extensao_km,rodovia,municipios').is('excluido_em', null).order('id'); }) : [],
-      veJur ? tudo(function() { return sbJur.from('historico').select('quando,acao').gte('quando', desde).order('hid'); }) : [],
-      sb.rpc('nomes').then(dados)
+      tudo(function(o) { return sb.from('obras').select('uid,codigo,origem,fonte,etapa,status,municipio,ext_contrato_km,data_referencia', o).is('excluido_em', null).order('codigo'); }),
+      tudo(function(o) { return sb.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }),
+      veJur ? tudo(function(o) { return sbJur.from('alteracoes').select('uid,codigo,situacao,extensao_km,rodovia,municipios', o).is('excluido_em', null).order('id'); }) : [],
+      veJur ? tudo(function(o) { return sbJur.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }) : [],
+      cargaRapida
     ]).then(function(r) {
       origens = r[0].filter(function(o) { return Acesso.podeVer(o.codigo); });
       // FUNDEINFRA e TARE são filtros (DOR + DPJ pela fonte do recurso, Acesso.filtrosDaObra): as obras antigas dessas
@@ -67,9 +75,6 @@
       obras = r[1].filter(function(o) { return !Acesso.ehFiltroFonte(o.origem); });
       historico = r[2].concat(r[4]);
       jur = r[3];
-      nomes = {};
-      r[5].forEach(function(u) { nomes[u.user_id] = u.nome; });
-      return carregarPropostas();
     });
   }
 
@@ -395,7 +400,8 @@
         '<button type="button" class="btn btn-primario" data-aprovar="' + chave + '">Aprovar</button>';
       else if (p.criado_por === eu()) acoes += '<span class="espaco"></span><button type="button" class="btn" data-cancelar="' + chave + '">Cancelar proposta</button>';
     }
-    var decisao = p.situacao === 'pendente' ? '<div class="pn-autor">Decide: ' + esc(quemDecide(x)) + '</div>'
+    // Em "Para você aprovar" (comMarca) quem decide é a própria pessoa: a linha "Decide:" sai.
+    var decisao = p.situacao === 'pendente' ? (comMarca === true && decide ? '' : '<div class="pn-autor">Decide: ' + esc(quemDecide(x)) + '</div>')
       : '<div class="pn-decisao pn-decisao-' + p.situacao + '">' + SITUACAO_PROPOSTA[p.situacao] +
         (p.decidido_por && p.decidido_por !== p.criado_por ? ' por ' + esc(nomes[p.decidido_por] || '—') : '') + ' em ' + fmtDataHora(p.decidido_em) +
         (p.motivo ? ' · motivo: ' + esc(p.motivo) : '') + '</div>';
@@ -430,9 +436,14 @@
     opcoes($('kbArea'), 'Todas as áreas', Object.keys(areas).sort().map(function(a) { return [a, nomeArea(a)]; }));
     opcoes($('kbAutor'), 'Todos os autores', Object.keys(autores).map(function(u) { return [u, autores[u]]; }).sort(function(a, b) { return a[1] < b[1] ? -1 : 1; }));
   }
+  // Colunas longas (01/12/2026): as decididas mostram só o período escolhido (padrão 7 dias) e cada coluna abre com
+  // KB_LIMITE cartões; "Mostrar mais" acrescenta outros KB_LIMITE.
+  var KB_LIMITE = 25, kbMostrar = {};
   function renderKanban() {
     var termo = $('kbBusca').value.trim().toLowerCase(), area = $('kbArea').value, fonte = $('kbFonte').value, autor = $('kbAutor').value, meu = $('kbMeu').checked;
+    var dias = Number($('kbPeriodo').value) || DIAS, corte = new Date(Date.now() - dias * 864e5).toISOString();
     var lista = propostas.filter(function(x) {
+      if (x.p.situacao !== 'pendente' && (x.p.decidido_em || '') < corte) return false;
       if (area && x.area !== area) return false;
       if (fonte && x.fonte !== fonte) return false;
       if (autor && x.p.criado_por !== autor) return false;
@@ -443,13 +454,15 @@
     var paraMim = propostas.filter(podeDecidir).length;
     $('contKanban').hidden = !paraMim;
     $('contKanban').textContent = paraMim;
-    $('kbResumo').textContent = lista.length + ' de ' + propostas.length + ' · ' + (paraMim ? paraMim + ' para você decidir' : 'nada para você decidir');
+    $('kbResumo').textContent = lista.length + ' cartões · ' + (paraMim ? paraMim + ' para você decidir' : 'nada para você decidir');
     $('kanban').innerHTML = COLUNAS.map(function(col) {
       var itens = lista.filter(function(x) { return x.p.situacao === col[0]; }).sort(function(a, b) {
         if (col[0] === 'pendente') { var da = podeDecidir(a), db = podeDecidir(b); if (da !== db) return da ? -1 : 1; return a.p.criado_em < b.p.criado_em ? -1 : 1; }
         return (a.p.decidido_em || '') < (b.p.decidido_em || '') ? 1 : -1;
       });
-      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + col[1] + ' <span>' + itens.length + '</span></h4><div class="pn-kb-lista">' +
+      var total = itens.length, limite = kbMostrar[col[0]] || KB_LIMITE;
+      itens = itens.slice(0, limite);
+      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + col[1] + ' <span>' + total + '</span></h4><div class="pn-kb-lista">' +
         (itens.length ? itens.map(function(x) {
           var p = x.p, d = descrever(x), minha = podeDecidir(x);
           return '<button type="button" class="pn-kb-cartao' + (minha ? ' para-mim' : '') + '" data-kb="' + x.fonte + ':' + p.pid + '">' +
@@ -461,7 +474,8 @@
             (col[0] === 'pendente' ? '<small class="pn-kb-decide">Decide: ' + esc(quemDecide(x)) + '</small>'
               : '<small>' + esc(SITUACAO_PROPOSTA[p.situacao]) + (p.decidido_por && p.decidido_por !== p.criado_por ? ' por ' + esc(nomes[p.decidido_por] || '—') : '') + ' · ' + idade(p.decidido_em) + '</small>') +
             (d.conflito ? '<small class="pn-kb-conflito">alterado depois da proposta</small>' : '') + '</button>';
-        }).join('') : '<div class="vazio">Nada aqui.</div>') + '</div></section>';
+        }).join('') + (total > limite ? '<button type="button" class="pn-kb-mais" data-kb-mais="' + col[0] + '">Mostrar mais (' + (total - limite) + ')</button>' : '')
+          : '<div class="vazio">Nada aqui.</div>') + '</div></section>';
     }).join('');
   }
   function abrirProposta(chave) {
@@ -485,16 +499,40 @@
     var minhas = propostas.filter(function(x) { return x.p.criado_por === eu(); });
     var soAcompanha = pendentes.filter(function(x) { return !podeDecidir(x) && x.p.criado_por !== eu(); });
 
-    // 1. Aprovações (quem aprova o perfil do autor: pleno, gerenciador, administrador...)
+    // 1. Aprovações (quem aprova o perfil do autor: pleno, gerenciador, administrador...), em blocos por área (01/12/2026):
+    //    cada bloco abre e fecha e tem "marcar todas" da área; com muitas propostas, só os blocos pequenos começam abertos.
     if (paraDecidir.length) {
-      html += '<h3 class="pn-subtitulo">Para você aprovar (' + paraDecidir.length + ')</h3>' + barraLote() +
-        paraDecidir.map(function(x) { return cartaoProposta(x, true); }).join('');
+      var porArea = {};
+      paraDecidir.slice().sort(function(a, b) { return a.p.criado_em < b.p.criado_em ? -1 : 1; })
+        .forEach(function(x) { (porArea[x.area] = porArea[x.area] || []).push(x); });
+      var areas = Object.keys(porArea).sort(function(a, b) { return porArea[b].length - porArea[a].length || (a < b ? -1 : 1); });
+      html += '<h3 class="pn-subtitulo" id="paraAprovar">Para você aprovar (' + paraDecidir.length + ')' +
+        (areas.length > 1 ? ' <small>' + areas.length + ' áreas · clique na área para abrir ou fechar</small>' : '') + '</h3>' + barraLote() +
+        areas.map(function(a, i) {
+          var itens = porArea[a], aberto = i === 0 || itens.length <= 6 || paraDecidir.length <= 12;
+          return '<details class="pn-grupo"' + (aberto ? ' open' : '') + '><summary><span class="pn-area">' + esc(nomeArea(a)) + '</span>' +
+            '<b>' + itens.length + ' proposta' + (itens.length > 1 ? 's' : '') + '</b><small>a mais antiga é de ' + fmtData(itens[0].p.criado_em.slice(0, 10)) + '</small>' +
+            '<span class="espaco"></span><label class="chk" title="Marcar todas desta área para aprovar ou recusar em lote">' +
+            '<input type="checkbox" data-marca-area="' + esc(a) + '"> marcar da área</label></summary>' +
+            '<div class="pn-grupo-lista">' + itens.map(function(x) { return cartaoProposta(x, true); }).join('') + '</div></details>';
+        }).join('');
     } else if (aprovaAlgo()) {
       html += aviso('ok', 'Nenhuma proposta aguardando a sua aprovação.');
     }
-    // 2. Propostas da própria pessoa
+    // 2. Propostas da própria pessoa: as que aguardam e as recusadas (o autor precisa ver o motivo) em cartão;
+    //    as aprovadas e canceladas só na contagem (ficam no kanban).
     if (minhas.length) {
-      html += '<h3 class="pn-subtitulo">Minhas propostas <small>pendentes e decididas nos últimos ' + DIAS + ' dias</small></h3>' + minhas.map(cartaoProposta).join('');
+      var mPend = minhas.filter(function(x) { return x.p.situacao === 'pendente'; }),
+          mRec = minhas.filter(function(x) { return x.p.situacao === 'recusada'; }),
+          mApr = minhas.filter(function(x) { return x.p.situacao === 'aprovada'; }).length,
+          mCan = minhas.filter(function(x) { return x.p.situacao === 'cancelada'; }).length;
+      html += '<h3 class="pn-subtitulo" id="minhas">Minhas propostas <small>últimos ' + DIAS + ' dias</small></h3>' +
+        '<p class="pn-minhas-resumo"><b>' + mPend.length + '</b> aguardando · <b>' + mRec.length + '</b> recusada' + (mRec.length === 1 ? '' : 's') +
+        ' · <b>' + mApr + '</b> aprovada' + (mApr === 1 ? '' : 's') + (mCan ? ' · <b>' + mCan + '</b> cancelada' + (mCan === 1 ? '' : 's') : '') +
+        ' <a class="link" href="#aprovacoes">ver todas em Alterações e aprovações</a></p>' +
+        mPend.map(cartaoProposta).join('') +
+        (mRec.length ? '<details class="pn-grupo"' + (mRec.length <= 3 ? ' open' : '') + '><summary><span class="pn-area pn-area-recusa">Recusadas</span><b>' + mRec.length +
+          '</b><small>veja o motivo e, se for o caso, proponha de novo</small></summary><div class="pn-grupo-lista">' + mRec.map(cartaoProposta).join('') + '</div></details>' : '');
     }
     // 3. Quem só acompanha (diretor, ou propostas que cabem a outro perfil): quantas estão paradas em cada área
     if (soAcompanha.length) {
@@ -538,14 +576,26 @@
   function depoisDeDecidir(msg) {
     toast(msg);
     if ($('dlgProposta').open) $('dlgProposta').close();
-    return carregar().then(function() { renderFiltros(); renderResumo(); renderAvisos(); filtrosKanban(); renderKanban(); });
+    // Só as propostas mudam: não relê obras, histórico e jurisdição (era o que deixava cada aprovação lenta).
+    return carregarPropostas().then(function() { renderResumo(); renderAvisos(); filtrosKanban(); renderKanban(); });
+  }
+  // Enquanto o banco decide, o cartão fica apagado e com os botões travados (resposta imediata ao clique).
+  function ocupar(v, texto, sim) {
+    document.querySelectorAll('[data-aprovar="' + v + '"],[data-confirmar-recusa="' + v + '"]').forEach(function(b) {
+      var c = b.closest('.pn-proposta');
+      c.classList.toggle('pn-ocupado', sim);
+      c.querySelectorAll('button').forEach(function(x) { x.disabled = sim; });
+      if (b.dataset.aprovar) { if (sim) { b.dataset.rotulo = b.textContent; b.textContent = texto; } else if (b.dataset.rotulo) b.textContent = b.dataset.rotulo; }
+    });
   }
   function aprovar(v, forcar) {
     var x = separar(v);
+    ocupar(v, 'Aprovando…', true);
     rpcDe(x.fonte).rpc(rpcNome(x.fonte, 'aprovar'), { p_pid: x.pid, p_forcar: !!forcar }).then(function(res) {
       if (res.error) throw new Error(res.error.message);
       return depoisDeDecidir('Proposta aprovada');
     }).catch(function(e) {
+      ocupar(v, '', false);
       if (/CONFLITO/.test(e.message) && confirm(e.message.replace('CONFLITO: ', '') + '.\n\nAprovar mesmo assim? Os campos da proposta sobrescrevem os valores atuais.')) return aprovar(v, true);
       toast(e.message, true);
     });
@@ -569,12 +619,16 @@
     $('pnLoteTodas').checked = todas.length > 0 && n === todas.length;
     $('pnLoteTodas').indeterminate = n > 0 && n < todas.length;
     $('pnLoteN').textContent = n ? n + ' marcada(s)' : '';
+    $('listaAvisos').querySelectorAll('[data-marca-area]').forEach(function(ca) {
+      var cs = ca.closest('.pn-grupo').querySelectorAll('.pn-marca'), m = ca.closest('.pn-grupo').querySelectorAll('.pn-marca:checked').length;
+      ca.checked = cs.length > 0 && m === cs.length; ca.indeterminate = m > 0 && m < cs.length;
+    });
     $('listaAvisos').querySelectorAll('[data-lote-aprovar],[data-lote-recusar]').forEach(function(b) { b.disabled = !n; });
   }
   function decidirLote(acao, motivo) {
     var chaves = marcadasLote();
     if (!chaves.length || !confirm((acao === 'aprovar' ? 'Aprovar ' : 'Recusar ') + chaves.length + ' proposta(s) de uma vez?')) return;
-    $('listaAvisos').querySelectorAll('.pn-lote button, .pn-marca, #pnLoteTodas').forEach(function(b) { b.disabled = true; });
+    $('listaAvisos').querySelectorAll('.pn-lote button, .pn-marca, #pnLoteTodas, [data-marca-area]').forEach(function(b) { b.disabled = true; });
     var ok = 0, falhas = [];
     return chaves.reduce(function(fila, v, i) {
       return fila.then(function() {
@@ -595,6 +649,14 @@
     });
   }
   function aoClicarAvisos(e) {
+    // "marcar da área" fica no título do bloco: o clique marca, sem abrir/fechar o bloco.
+    var ma = e.target.closest('summary .chk');
+    if (ma) {
+      e.preventDefault();
+      var cb = ma.querySelector('input');
+      if (!cb.disabled) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
     var b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-lote-aprovar')) return decidirLote('aprovar');
@@ -609,11 +671,12 @@
     if (b.dataset.confirmarRecusa) {
       var motivo = b.closest('.pn-recusa').querySelector('textarea').value.trim();
       if (!motivo) { toast('Escreva o motivo da recusa', true); return; }
-      var x = separar(b.dataset.confirmarRecusa);
+      var x = separar(b.dataset.confirmarRecusa), chaveR = b.dataset.confirmarRecusa;
+      ocupar(chaveR, '', true);
       return rpcDe(x.fonte).rpc(rpcNome(x.fonte, 'recusar'), { p_pid: x.pid, p_motivo: motivo }).then(function(res) {
         if (res.error) throw new Error(res.error.message);
         return depoisDeDecidir('Proposta recusada');
-      }).catch(function(err) { toast(err.message, true); });
+      }).catch(function(err) { ocupar(chaveR, '', false); toast(err.message, true); });
     }
     if (b.dataset.cancelar) {
       if (!confirm('Cancelar esta proposta?')) return;
@@ -923,8 +986,9 @@
     $('gEtapas').addEventListener('click', function(e) { var b = e.target.closest('[data-origem]'); if (b) filtrar(b.dataset.origem); });
     $('listaAvisos').addEventListener('click', aoClicarAvisos);
     $('listaAvisos').addEventListener('change', function(e) {
-      if (e.target.id === 'pnLoteTodas') $('listaAvisos').querySelectorAll('.pn-marca').forEach(function(c) { c.checked = e.target.checked; });
-      if (e.target.id === 'pnLoteTodas' || e.target.classList.contains('pn-marca')) atualizarLote();
+      if (e.target.id === 'pnLoteTodas') $('listaAvisos').querySelectorAll('.pn-marca, [data-marca-area]').forEach(function(c) { c.checked = e.target.checked; c.indeterminate = false; });
+      if (e.target.dataset.marcaArea) e.target.closest('.pn-grupo').querySelectorAll('.pn-marca').forEach(function(c) { c.checked = e.target.checked; });
+      if (e.target.id === 'pnLoteTodas' || e.target.dataset.marcaArea || e.target.classList.contains('pn-marca')) atualizarLote();
     });
     document.querySelectorAll('.adm-abas button').forEach(function(b) {
       b.addEventListener('click', function() {
@@ -932,7 +996,7 @@
         $('abaGeral').hidden = b.dataset.aba !== 'geral';
         $('abaKanban').hidden = b.dataset.aba !== 'kanban';
         $('abaConfig').hidden = b.dataset.aba !== 'config';
-        if (b.dataset.aba === 'kanban') carga.then(function() { filtrosKanban(); renderKanban(); });
+        if (b.dataset.aba === 'kanban') cargaRapida.then(function() { filtrosKanban(); renderKanban(); });
         if (b.dataset.aba === 'config') carga.then(function() { renderConfig(); renderAcessos(); });
       });
     });
@@ -947,22 +1011,48 @@
       var b = e.target.closest('tr') && e.target.closest('tr').querySelector(e.target.hasAttribute('data-novo-valor') ? '[data-incluir-valor]' : '[data-salvar-valor]');
       if (b && !b.hidden) b.click();
     });
-    $('kanban').addEventListener('click', function(e) { var c = e.target.closest('[data-kb]'); if (c) abrirProposta(c.dataset.kb); });
-    $('kbFiltros').addEventListener('input', renderKanban);
-    $('kbFiltros').addEventListener('change', renderKanban);
+    $('kanban').addEventListener('click', function(e) {
+      var m = e.target.closest('[data-kb-mais]');
+      if (m) { kbMostrar[m.dataset.kbMais] = (kbMostrar[m.dataset.kbMais] || KB_LIMITE) + KB_LIMITE; return renderKanban(); }
+      var c = e.target.closest('[data-kb]'); if (c) abrirProposta(c.dataset.kb);
+    });
+    function filtrarKanban() { kbMostrar = {}; renderKanban(); }
+    $('kbFiltros').addEventListener('input', filtrarKanban);
+    $('kbFiltros').addEventListener('change', filtrarKanban);
     $('dlgPropostaCorpo').addEventListener('click', aoClicarAvisos);
     $('dlgProposta').addEventListener('click', function(e) { if (e.target.closest('[data-fechar-dlg]') || e.target === this) this.close(); });
     // Atalho: painel.html#aprovacoes abre direto o kanban.
-    function irKanban() { if (location.hash === '#aprovacoes') document.querySelector('.adm-abas button[data-aba="kanban"]').click(); }
+    // painel.html#para-aprovar e #minhas (números do widget Aprovações da página inicial): Visão geral, rolando até o bloco.
+    function irKanban() {
+      if (location.hash === '#aprovacoes') return document.querySelector('.adm-abas button[data-aba="kanban"]').click();
+      var alvo = { '#para-aprovar': 'paraAprovar', '#minhas': 'minhas' }[location.hash];
+      if (!alvo) return;
+      if ($('abaGeral').hidden) document.querySelector('.adm-abas button[data-aba="geral"]').click();
+      var el = $(alvo) || $('avisos');
+      if (el) el.scrollIntoView({ block: 'start' });
+    }
     window.addEventListener('hashchange', irKanban);
     var carga = Promise.all([carregar(), carregarContas(), carregarListas()]);   // a aba Configurações espera por ela
     irKanban();   // depois da carga começar: a aba espera por ela
+    // As aprovações aparecem assim que chegam as propostas (não esperam obras e histórico, que só servem aos gráficos);
+    // quando o resto chega, a lista é refeita com os avisos de dados, mantendo as propostas já marcadas.
+    var completa = false;
+    cargaRapida.then(function() {
+      if (completa) return;
+      renderAvisos();
+      if (location.hash === '#para-aprovar' || location.hash === '#minhas') irKanban();
+    }).catch(function() {});
     return carga.then(function() {
+      completa = true;
+      var marcadas = $('pnLoteTodas') ? marcadasLote() : [];
       renderFiltros();
       renderResumo();
       renderAvisos();
+      marcadas.forEach(function(v) { var c = $('listaAvisos').querySelector('.pn-marca[data-marca="' + v + '"]'); if (c) c.checked = true; });
+      if (marcadas.length) atualizarLote();
       filtrosKanban();
       renderKanban();
+      if (location.hash === '#para-aprovar' || location.hash === '#minhas') irKanban();
     });
   }).catch(function(e) { toast('Erro ao carregar o painel: ' + e.message, true); });
 })();

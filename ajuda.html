@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-01.02" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-01.03" />
 </head>
 <body>
 <header class="aj-topo">
@@ -91,7 +91,7 @@
   </ul>
   <p><b>Widgets</b>: à direita da saudação ficam pequenos quadros. Cada um aparece só para quem precisa dele (quem não propõe nem aprova não vê Aprovações; quem não tem a área Gerência não vê o Calendário). Em <b>Personalizar</b> você liga, desliga e muda a ordem; fica guardado na sua conta e vale em qualquer computador. Vêm ligados <b>Aprovações</b>, <b>Calendário</b> e <b>Bloco de notas</b>; os outros são opcionais:</p>
   <ul>
-    <li><b>Aprovações</b>: propostas esperando a sua decisão e as suas que ainda aguardam (abre o Painel).</li>
+    <li><b>Aprovações</b>: propostas esperando a sua decisão e as suas que ainda aguardam. <b>Clique no número</b> para ir direto a elas no Painel (<b>para você decidir</b> abre "Para você aprovar"; <b>suas aguardando</b> abre "Minhas propostas").</li>
     <li><b>Calendário</b>: o mês com os prazos dos seus cartões da Gerência (amarelo = a vencer, vermelho = vencido; clique no dia para abrir o cartão) e, embaixo, quantos cartões estão com você, os atrasados e o próximo prazo.</li>
     <li><b>Bloco de notas</b>: 5 notas coloridas, só suas. Troque de nota pelas abas coloridas do lado direito (clicar na aba da nota aberta passa para a próxima; o pontinho indica nota com texto). Salva sozinho enquanto você escreve e aparece igual em qualquer computador.</li>
     <li><b>Meus cartões</b> (opcional): resumo do kanban, com os seus cartões abertos, atrasados, os que vencem em 7 dias e os próximos prazos.</li>
@@ -662,7 +662,7 @@
     <li><b>Aprovar</b>, ou <b>Recusar</b> escrevendo o motivo (o autor vai ver).</li>
   </ol>
   <h2>Aprovar ou recusar em lote</h2>
-  <p>Em <b>Aprovações</b> (tabela) e no Painel › <b>Para você aprovar</b>, cada proposta que cabe a você tem uma caixa de marcar; <b>Marcar todas</b> marca todas. Depois clique em <b>Aprovar marcadas</b> ou em <b>Recusar marcadas</b> (um motivo só, que vale para todas). O sistema decide uma por uma, com as mesmas regras da decisão individual. As que estiverem em <b>conflito</b> (registro alterado depois da proposta) ou derem erro <b>ficam pendentes</b> e aparecem num resumo, para você decidir uma a uma.</p>
+  <p>Em <b>Aprovações</b> (tabela) e no Painel › <b>Para você aprovar</b>, cada proposta que cabe a você tem uma caixa de marcar; <b>Marcar todas</b> marca todas (no Painel, <b>marcar da área</b> marca só as de uma área). Depois clique em <b>Aprovar marcadas</b> ou em <b>Recusar marcadas</b> (um motivo só, que vale para todas). O sistema decide uma por uma, com as mesmas regras da decisão individual. As que estiverem em <b>conflito</b> (registro alterado depois da proposta) ou derem erro <b>ficam pendentes</b> e aparecem num resumo, para você decidir uma a uma.</p>
   <div class="aj-nota aj-atencao">Se o registro mudou depois da proposta, aparece um aviso de <b>conflito</b> antes de aprovar. No histórico, quem aprovou fica como autor, com a nota “proposta de Fulano”.</div>
 </article>
 
@@ -677,11 +677,11 @@
     <li><b>Gráficos</b>: etapa por origem, status, municípios, atualização dos dados por origem, alterações nos últimos 30 dias e jurisdição por situação. Passe o mouse para ver os valores.</li>
   </ul>
   <h2>Alterações e aprovações (quadro)</h2>
-  <p>Aba com quatro colunas: <b>Aguardando aprovação</b>, <b>Aprovadas</b>, <b>Recusadas</b> e <b>Canceladas</b> (as decididas, dos últimos 30 dias), juntando obras, jurisdição e camadas. Os cartões que cabem a você aparecem primeiro, marcados <b>para você</b>; cada cartão mostra quem propôs, há quanto tempo e quem decide. Filtre por área, tipo, autor ou <b>Só o que eu decido</b>. Clique no cartão para ver os detalhes e aprovar ou recusar (arrastar não aprova nada).</p>
+  <p>Aba com quatro colunas: <b>Aguardando aprovação</b>, <b>Aprovadas</b>, <b>Recusadas</b> e <b>Canceladas</b> (as decididas dos últimos <b>7 dias</b>; troque para 15 ou 30 na lista <b>Decididas</b>), juntando obras, jurisdição e camadas. Os cartões que cabem a você aparecem primeiro, marcados <b>para você</b>; cada cartão mostra quem propôs, há quanto tempo e quem decide. Filtre por área, tipo, autor ou <b>Só o que eu decido</b>. Cada coluna abre com 25 cartões; <b>Mostrar mais</b> traz os seguintes. Clique no cartão para ver os detalhes e aprovar ou recusar (arrastar não aprova nada).</p>
   <h2>Avisos e aprovações</h2>
   <ul>
-    <li>Quem aprova: <b>Para você aprovar</b>, com antes → depois; aprove ou recuse (com motivo) ali mesmo.</li>
-    <li>Quem propõe: <b>Minhas propostas</b>, aguardando, aprovadas ou recusadas.</li>
+    <li>Quem aprova: <b>Para você aprovar</b>, em blocos por área (clique na área para abrir ou fechar; a mais antiga de cada área aparece no título). Cada proposta mostra antes → depois, com <b>Aprovar</b> e <b>Recusar</b> (com motivo) ao lado. <b>Marcar da área</b> marca todas daquela área para decidir em lote. É o jeito mais rápido de aprovar: o Painel não recarrega tudo a cada decisão.</li>
+    <li>Quem propõe: <b>Minhas propostas</b>, com as que aguardam e as recusadas (com o motivo); as aprovadas aparecem só na contagem e ficam no quadro <b>Alterações e aprovações</b>.</li>
     <li>Quem só acompanha: quantas propostas estão paradas em cada área e desde quando.</li>
     <li>Todos: <b>origens com dados atrasados</b> (amarelo depois de 45 dias, vermelho depois de 90). O aviso fica até a origem atualizar a data de referência.</li>
   </ul>
@@ -829,7 +829,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-01.02"></script>
-<script src="js/ajuda.js?v=2026-12-01.02"></script>
+<script src="js/acesso.js?v=2026-12-01.03"></script>
+<script src="js/ajuda.js?v=2026-12-01.03"></script>
 </body>
 </html>

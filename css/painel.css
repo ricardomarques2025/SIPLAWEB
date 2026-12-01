@@ -231,3 +231,33 @@ button.pn-linha:hover, button.pn-linha:focus-visible { background: var(--fundo);
 .pn-lote-n { font-size: 12px; color: var(--texto); }
 .pn-lote-recusa { margin: -4px 0 10px; }
 .pn-marca { width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: -3px; cursor: pointer; accent-color: #1e9538; }
+
+/* Aprovações em blocos por área (01/12/2026) */
+.pn-grupo { border: 1px solid var(--linha); border-radius: 12px; background: #f8faf9; margin: 0 0 10px; }
+.pn-grupo > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; list-style: none; font-size: 13.5px; }
+.pn-grupo > summary::-webkit-details-marker { display: none; }
+.pn-grupo > summary::before { content: '▸'; color: var(--suave); transition: transform .15s; }
+.pn-grupo[open] > summary::before { transform: rotate(90deg); }
+.pn-grupo > summary small { color: var(--suave); }
+.pn-grupo > summary .espaco { flex: 1; }
+.pn-grupo > summary .chk { font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
+.pn-grupo-lista { display: flex; flex-direction: column; gap: 8px; padding: 0 10px 10px; }
+.pn-area-recusa { background: #fee2e2 !important; color: #991b1b !important; }
+.pn-minhas-resumo { margin: 0 0 10px; font-size: 13px; color: var(--texto); }
+.pn-minhas-resumo .link { margin-left: 8px; }
+.pn-ocupado { opacity: .55; pointer-events: none; }
+.pn-kb-mais { all: unset; cursor: pointer; text-align: center; font-size: 12.5px; font-weight: 700; color: #166534; padding: 7px; border: 1px dashed #b8c4bc; border-radius: 10px; }
+.pn-kb-mais:hover { background: #fff; }
+/* Cartões compactos dentro dos blocos: conteúdo à esquerda, botões à direita (01/12/2026) */
+.pn-grupo-lista .pn-proposta { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; row-gap: 3px; padding: 8px 12px; }
+.pn-grupo-lista .pn-proposta > * { grid-column: 1; }
+.pn-grupo-lista .pn-proposta > .pn-prop-acoes { grid-column: 2; grid-row: 1 / span 4; align-self: center; flex-wrap: nowrap; }
+.pn-grupo-lista .pn-prop-acoes .espaco { display: none; }
+.pn-grupo-lista .pn-campos { grid-template-columns: minmax(90px, max-content) minmax(0, max-content) auto minmax(0, 1fr); }
+.pn-grupo-lista .pn-prop-cab .pn-sub { display: inline-block; max-width: 60ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+#paraAprovar, #minhas, #avisos { scroll-margin-top: 80px; }
+@media (max-width: 760px) {
+  .pn-grupo-lista .pn-proposta { grid-template-columns: 1fr; }
+  .pn-grupo-lista .pn-proposta > .pn-prop-acoes { grid-column: 1; grid-row: auto; }
+}
+.pn-grupo-lista .pn-prop-cab .pn-area { display: none; }   /* o bloco já diz a área */
