@@ -269,3 +269,7 @@ button.pn-linha:hover, button.pn-linha:focus-visible { background: var(--fundo);
 .pn-kb-abrir:disabled { cursor: default; text-decoration: none; }
 .pn-kb-fechada h4 { margin-bottom: 2px; }
 .pn-aba-cont[hidden] { display: none !important; }
+/* Avisos e aprovações no topo da Visão geral (01/12/2026) */
+.pn-titulo-topo { margin-top: 6px; }
+#listaAvisos + .pn-filtros, #listaAvisos + .pn-filtros[hidden] + .pn-kpis { margin-top: 26px; }
+.pn-grade[hidden] { display: none; }

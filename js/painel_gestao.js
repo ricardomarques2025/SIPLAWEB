@@ -6,6 +6,9 @@
 (function() {
   var POR_PAGINA = 1000;
   var DIAS = 30;
+  // Gráficos da Visão geral escondidos por enquanto (01/12/2026; #graficos com hidden no painel.html). Desligados, o
+  // histórico de 30 dias (só usado no gráfico de alterações) nem é carregado.
+  var MOSTRAR_GRAFICOS = false;
   // Data de referência: até 45 dias = em dia, até 90 = atenção, mais que isso = desatualizada.
   var PRAZO = { emDia: 45, atencao: 90 };
   var GRUPOS_ETAPA = [
@@ -64,9 +67,9 @@
     return Promise.all([
       sb.from('origens').select('codigo,nome,ordem').eq('ativa', true).order('ordem').then(dados),
       tudo(function(o) { return sb.from('obras').select('uid,codigo,origem,fonte,etapa,status,municipio,ext_contrato_km,data_referencia', o).is('excluido_em', null).order('codigo'); }),
-      tudo(function(o) { return sb.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }),
+      MOSTRAR_GRAFICOS ? tudo(function(o) { return sb.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }) : [],
       veJur ? tudo(function(o) { return sbJur.from('alteracoes').select('uid,codigo,situacao,extensao_km,rodovia,municipios', o).is('excluido_em', null).order('id'); }) : [],
-      veJur ? tudo(function(o) { return sbJur.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }) : [],
+      veJur && MOSTRAR_GRAFICOS ? tudo(function(o) { return sbJur.from('historico').select('quando,acao', o).gte('quando', desde).order('hid'); }) : [],
       cargaRapida
     ]).then(function(r) {
       origens = r[0].filter(function(o) { return Acesso.podeVer(o.codigo); });
@@ -164,6 +167,7 @@
         (k.cor ? ' style="--c:' + k.cor + '"' : '') + '><b>' + k.v + '</b><span>' + k.r + '</span><small>' + esc(k.s) + '</small></' + (k.link ? 'a' : 'div') + '>';
     }).join('');
 
+    if (!MOSTRAR_GRAFICOS) return;
     renderEtapas();
     renderBarrasSimples($('gStatus'), contar(lista, function(o) { return o.status || '(sem status)'; }), 8, 'var(--projeto)');
     renderBarrasSimples($('gMunicipios'), Object.keys(municipios).map(function(m) { return [m, municipios[m]]; }).sort(function(a, b) { return b[1] - a[1]; }), 8, 'var(--obra)', true);
