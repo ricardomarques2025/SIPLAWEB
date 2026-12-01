@@ -353,7 +353,7 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-01.03';
+  var VERSAO_SITE = '2026-12-01.04';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
@@ -364,7 +364,7 @@ var Acesso = (function() {
       'Painel mais rápido para aprovar: aprovar ou recusar não recarrega mais o Painel inteiro (de ~5 s para menos de 1 s), e as aprovações aparecem antes dos gráficos.',
       '"Para você aprovar" em blocos por área, que abrem e fecham, com "marcar da área" para aprovar ou recusar em lote; cartões compactos, com os botões ao lado.',
       '"Minhas propostas" mostra as que aguardam e as recusadas (com o motivo); as aprovadas ficam só na contagem e no kanban.',
-      'Alterações e aprovações (kanban): as decididas mostram os últimos 7 dias (escolha 15 ou 30) e cada coluna abre com 25 cartões ("Mostrar mais").',
+      'Alterações e aprovações (kanban): Aprovadas, Recusadas e Canceladas ficam fechadas, só com o número; clique no título para abrir. As decididas mostram os últimos 7 dias (escolha 15 ou 30), 25 cartões por vez ("Mostrar mais").',
       'Página inicial: os números do quadro Aprovações são links ("para você decidir" e "suas aguardando" abrem o Painel direto no ponto certo).'
     ], [
       'Aprovar pelo Painel ficou bem mais rápido, e as propostas aparecem agrupadas por área.',

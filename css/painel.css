@@ -261,3 +261,10 @@ button.pn-linha:hover, button.pn-linha:focus-visible { background: var(--fundo);
   .pn-grupo-lista .pn-proposta > .pn-prop-acoes { grid-column: 1; grid-row: auto; }
 }
 .pn-grupo-lista .pn-prop-cab .pn-area { display: none; }   /* o bloco já diz a área */
+/* Kanban: colunas de decididas fechadas até abrir (01/12/2026) */
+.pn-kb-coluna.pn-kb-fechada { align-self: start; }
+.pn-kb-abrir { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; width: 100%; cursor: pointer; }
+.pn-kb-abrir span:last-child { color: #6b7a70; font-weight: 600; }
+.pn-kb-abrir:hover span:first-child { text-decoration: underline; }
+.pn-kb-abrir:disabled { cursor: default; text-decoration: none; }
+.pn-kb-fechada h4 { margin-bottom: 2px; }

@@ -438,7 +438,8 @@
   }
   // Colunas longas (01/12/2026): as decididas mostram só o período escolhido (padrão 7 dias) e cada coluna abre com
   // KB_LIMITE cartões; "Mostrar mais" acrescenta outros KB_LIMITE.
-  var KB_LIMITE = 25, kbMostrar = {};
+  // Aprovadas, Recusadas e Canceladas começam fechadas (só o número no título); abrem ao clicar no título.
+  var KB_LIMITE = 25, kbMostrar = {}, kbAbertas = {};
   function renderKanban() {
     var termo = $('kbBusca').value.trim().toLowerCase(), area = $('kbArea').value, fonte = $('kbFonte').value, autor = $('kbAutor').value, meu = $('kbMeu').checked;
     var dias = Number($('kbPeriodo').value) || DIAS, corte = new Date(Date.now() - dias * 864e5).toISOString();
@@ -462,7 +463,13 @@
       });
       var total = itens.length, limite = kbMostrar[col[0]] || KB_LIMITE;
       itens = itens.slice(0, limite);
-      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + col[1] + ' <span>' + total + '</span></h4><div class="pn-kb-lista">' +
+      var fechavel = col[0] !== 'pendente', fechada = fechavel && !kbAbertas[col[0]];
+      if (fechada) return '<section class="pn-kb-coluna pn-kb-' + col[0] + ' pn-kb-fechada"><h4>' +
+        '<button type="button" class="pn-kb-abrir" data-kb-abrir="' + col[0] + '"' + (total ? '' : ' disabled') + ' title="' + (total ? 'Mostrar os cartões' : 'Nenhum cartão') + '">' +
+        '<span>' + (total ? '▸ ' : '') + col[1] + '</span><span>' + total + '</span></button></h4></section>';
+      return '<section class="pn-kb-coluna pn-kb-' + col[0] + '"><h4>' + (fechavel
+        ? '<button type="button" class="pn-kb-abrir" data-kb-abrir="' + col[0] + '" title="Recolher"><span>▾ ' + col[1] + '</span><span>' + total + '</span></button>'
+        : col[1] + ' <span>' + total + '</span>') + '</h4><div class="pn-kb-lista">' +
         (itens.length ? itens.map(function(x) {
           var p = x.p, d = descrever(x), minha = podeDecidir(x);
           return '<button type="button" class="pn-kb-cartao' + (minha ? ' para-mim' : '') + '" data-kb="' + x.fonte + ':' + p.pid + '">' +
@@ -531,7 +538,7 @@
         ' · <b>' + mApr + '</b> aprovada' + (mApr === 1 ? '' : 's') + (mCan ? ' · <b>' + mCan + '</b> cancelada' + (mCan === 1 ? '' : 's') : '') +
         ' <a class="link" href="#aprovacoes">ver todas em Alterações e aprovações</a></p>' +
         mPend.map(cartaoProposta).join('') +
-        (mRec.length ? '<details class="pn-grupo"' + (mRec.length <= 3 ? ' open' : '') + '><summary><span class="pn-area pn-area-recusa">Recusadas</span><b>' + mRec.length +
+        (mRec.length ? '<details class="pn-grupo"><summary><span class="pn-area pn-area-recusa">Recusadas</span><b>' + mRec.length +
           '</b><small>veja o motivo e, se for o caso, proponha de novo</small></summary><div class="pn-grupo-lista">' + mRec.map(cartaoProposta).join('') + '</div></details>' : '');
     }
     // 3. Quem só acompanha (diretor, ou propostas que cabem a outro perfil): quantas estão paradas em cada área
@@ -1014,6 +1021,8 @@
     $('kanban').addEventListener('click', function(e) {
       var m = e.target.closest('[data-kb-mais]');
       if (m) { kbMostrar[m.dataset.kbMais] = (kbMostrar[m.dataset.kbMais] || KB_LIMITE) + KB_LIMITE; return renderKanban(); }
+      var ab = e.target.closest('[data-kb-abrir]');
+      if (ab) { kbAbertas[ab.dataset.kbAbrir] = !kbAbertas[ab.dataset.kbAbrir]; delete kbMostrar[ab.dataset.kbAbrir]; return renderKanban(); }
       var c = e.target.closest('[data-kb]'); if (c) abrirProposta(c.dataset.kb);
     });
     function filtrarKanban() { kbMostrar = {}; renderKanban(); }
