@@ -2543,15 +2543,22 @@ map.addControl(new LogoMapaControl());
   function origemPontoAtiva(item) {
     if (item && item.SO_FUNDEINFRA) return !!servicosAtivos.FUNDEINFRA;   // concluída/inaugurada: só no FUNDEINFRA
     return !!(servicosAtivos[origemObraPonto(item)] || (servicosAtivos.FUNDEINFRA && ehObraFundeinfra(item)) ||
-      (servicosAtivos.TARE && item && item.FONTE_TARE));
+      (servicosAtivos.TARE && item && item.FONTE_TARE) ||
+      (item && (item.EXTRAS || []).some(function(a) { return servicosAtivos[a]; })));   // DPJ Fundeinfra em licitação: também com a DPL
   }
 
+  // Obras da origem + as de outra origem que ela também mostra (DPL: DPJ Fundeinfra em licitação, 02/12/2026;
+  // Acesso.areasExtrasDaObra, campo EXTRAS de js/dados_banco.js).
   function registrosDadosPorUnidade(registros, unidade) {
     var unidadeNormalizada = String(unidade || '').trim().toUpperCase();
     return registros.filter(function(item) {
       if (item && item.SO_FUNDEINFRA) return false;   // concluída/inaugurada Fundeinfra: só no FUNDEINFRA
-      return origemNormalizadaObraPonto(item) === unidadeNormalizada;
+      return origemNormalizadaObraPonto(item) === unidadeNormalizada || (item.EXTRAS || []).indexOf(unidadeNormalizada) !== -1;
     });
+  }
+  // Com a origem real da obra também ligada (ex.: DPL e DPJ), a obra extra fica só na origem dela: não repete no mapa.
+  function semExtrasRepetidas(dados, unidade) {
+    return dados.filter(function(d) { return !d || origemNormalizadaObraPonto(d) === unidade || !servicosAtivos[origemNormalizadaObraPonto(d)]; });
   }
 
   function indexarDadosPorIdcod(registros) {
@@ -5629,7 +5636,7 @@ map.addControl(new LogoMapaControl());
     var link = valorSeguro(feature, 'LINK_DPL');
     if (!link) return [];
     var dados = obrasDplPorLink[String(link)] || [];
-    return Array.isArray(dados) ? dados : [dados];
+    return semExtrasRepetidas(Array.isArray(dados) ? dados : [dados], 'DPL');
   }
 
   function dadosDplDaFeatureFiltrados(feature, servico, proposta) {
@@ -5887,8 +5894,15 @@ map.addControl(new LogoMapaControl());
     return dados.length ? dados[0] : null;
   }
 
+  // Obra que também aparece em outra origem (EXTRAS, 02/12/2026): com a origem dela desligada e a outra ligada
+  // (ex.: só a DPL), o ponto entra como da origem ligada (legenda, rótulo).
   function origemObraPonto(dados) {
-    return origemNormalizadaObraPonto(dados);
+    var origem = origemNormalizadaObraPonto(dados);
+    if (dados && dados.EXTRAS && dados.EXTRAS.length && !servicosAtivos[origem]) {
+      var ligada = dados.EXTRAS.find(function(a) { return servicosAtivos[a]; });
+      if (ligada) return ligada;
+    }
+    return origem;
   }
 
   function rotuloIdentificadorObraPonto(dados) {
@@ -10314,6 +10328,7 @@ map.addControl(new LogoMapaControl());
       feature.properties[linkField] = registro.IDCOD;
       if (registro.FONTE_FUNDEINFRA) feature.properties.LINK_FUND = registro.IDCOD;
       if (registro.FONTE_TARE) feature.properties.LINK_TARE = registro.IDCOD;
+      ligarExtras(feature, registro);
     });
     return { type: 'FeatureCollection', features: Object.keys(featuresPorChave).map(function(chave) { return featuresPorChave[chave]; }) };
   }
@@ -10335,8 +10350,19 @@ map.addControl(new LogoMapaControl());
         featuresPorGeocod[vinculo.GEOCOD] = feature;
       }
       feature.properties[linkField] = registro.IDCOD;
+      ligarExtras(feature, registro);
     });
     return { type: 'FeatureCollection', features: Object.keys(featuresPorGeocod).map(function(geocod) { return featuresPorGeocod[geocod]; }) };
+  }
+
+  // Obra que também aparece em outra origem (EXTRAS; DPL, 02/12/2026): liga o trecho também ao campo daquela origem
+  // (LINK_DPL), sem tirar a obra própria dela que já esteja no mesmo trecho.
+  function ligarExtras(feature, registro) {
+    if (registro.SO_FUNDEINFRA) return;
+    (registro.EXTRAS || []).forEach(function(a) {
+      var campo = LINK_FIELD_POR_UNIDADE[a];
+      if (campo && !feature.properties[campo]) feature.properties[campo] = registro.IDCOD;
+    });
   }
 
   // --- Área de Estudo (polígono, base geo_pol_base) e Área de Influência ---

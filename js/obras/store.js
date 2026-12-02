@@ -29,9 +29,17 @@ var ObrasStore = (function() {
   // Grupo de origens (PGE, 18/11/2026): tabela única EDITÁVEL com as obras das origens do grupo; cada obra é gravada,
   // proposta e aprovada pela origem dela (o banco aceita quem tem a área do grupo: script 028).
   function ehGrupo() { return Acesso.ehGrupoOrigens(origem); }
-  function daTabela(o) { return ehFiltro() ? Acesso.ehObraDoFiltro(origem, o) : Acesso.origensDoGrupo(origem).indexOf(o.origem) !== -1 && !Acesso.soNoFiltro(o); }
-  // Área cuja permissão vale para a obra: a origem dela nos filtros; a da tabela nas demais (inclusive no grupo PGE).
-  function areaDaObra(r) { return ehFiltro() ? (r && r.origem) : origem; }
+  // Obras de outra origem que esta tabela também mostra (DPL: DPJ Fundeinfra em licitação, 02/12/2026;
+  // Acesso.obrasDeOutraOrigem): os atributos se editam pela origem da obra, como nos filtros; criar, excluir, tramitar,
+  // notas e aprovar, só na origem dela.
+  function temExtras() { return !ehFiltro() && Acesso.temObrasDeOutra(origem); }
+  function ehExtra(r) { return temExtras() && !!r && Acesso.origensDoGrupo(origem).indexOf(r.origem) === -1; }
+  function daTabela(o) {
+    if (ehFiltro()) return Acesso.ehObraDoFiltro(origem, o);
+    return (Acesso.origensDoGrupo(origem).indexOf(o.origem) !== -1 && !Acesso.soNoFiltro(o)) || (temExtras() && Acesso.ehObraExtra(origem, o));
+  }
+  // Área cuja permissão vale para a obra: a origem dela nos filtros e nas extras; a da tabela nas demais (inclusive no grupo PGE).
+  function areaDaObra(r) { return ehFiltro() || ehExtra(r) ? (r && r.origem) : origem; }
   function origensDoFiltro() { return Acesso.filtrosFonte[origem].origens; }
   function propoeEm(area) { return !!area && Acesso.podePropor(area) && !Acesso.podeEditar(area); }
   // Tudo vira proposta? Nos filtros: se em alguma das origens a pessoa só propõe (rótulos); a gravação decide por obra.
@@ -87,21 +95,28 @@ var ObrasStore = (function() {
 
   function carregar(codigoOrigem) {
     origem = codigoOrigem;
-    var linhas = [];
-    function pagina(inicio) {
-      var q = sb.from('obras').select(COLUNAS);
-      var F = Acesso.filtrosFonte[origem];
-      q = ehFiltro() ? q.in('origem', F.origens).in('fonte', F.fontes) : q.in('origem', Acesso.origensDoGrupo(origem));
-      return q.is('excluido_em', null).order('codigo')
-        .range(inicio, inicio + POR_PAGINA - 1)
-        .then(function(res) {
-          if (res.error) throw erro(res.error);
-          linhas = linhas.concat(res.data);
-          return res.data.length === POR_PAGINA ? pagina(inicio + POR_PAGINA) : linhas;
-        });
+    function paginas(filtrar) {
+      var linhas = [];
+      function pagina(inicio) {
+        return filtrar(sb.from('obras').select(COLUNAS)).is('excluido_em', null).order('codigo')
+          .range(inicio, inicio + POR_PAGINA - 1)
+          .then(function(res) {
+            if (res.error) throw erro(res.error);
+            linhas = linhas.concat(res.data);
+            return res.data.length === POR_PAGINA ? pagina(inicio + POR_PAGINA) : linhas;
+          });
+      }
+      return pagina(0);
+    }
+    var F = Acesso.filtrosFonte[origem], X = Acesso.obrasDeOutraOrigem[origem];
+    var leitura = ehFiltro() ? paginas(function(q) { return q.in('origem', F.origens).in('fonte', F.fontes); })
+      : paginas(function(q) { return q.in('origem', Acesso.origensDoGrupo(origem)); });
+    if (temExtras()) {
+      leitura = Promise.all([leitura, paginas(function(q) { return q.in('origem', X.origens).in('fonte', X.fontes).in('etapa', X.etapas); })])
+        .then(function(r) { return r[0].concat(r[1]).sort(function(a, b) { return a.codigo < b.codigo ? -1 : 1; }); });
     }
     return Promise.all([
-      pagina(0),
+      leitura,
       sb.from('listas').select('campo,valor').eq('ativo', true).order('campo').order('ordem'),
       sb.rpc('nomes'),
       carregarPropostas()
@@ -121,16 +136,29 @@ var ObrasStore = (function() {
   function carregarPropostas() {
     var desde = new Date(Date.now() - 30 * 864e5).toISOString();
     var origens = ehFiltro() ? origensDoFiltro() : Acesso.origensDoGrupo(origem);
+    // Tabela com obras de outra origem (DPL): também as propostas dessa origem, depois só as das obras da tabela.
+    if (temExtras()) origens = origens.concat(Acesso.obrasDeOutraOrigem[origem].origens);
     return sb.from('propostas').select('*').in('origem', origens).or('situacao.eq.pendente,decidido_em.gte.' + desde)
       .order('pid', { ascending: false }).limit(300)
       .then(function(res) { if (res.error) throw erro(res.error); propostas = res.data; emitir('propostas'); });
   }
+  // Propostas que esta tabela mostra: as da origem; nas tabelas com obras de outra origem, as dessas obras também
+  // (obras novas propostas na outra origem não entram).
+  function propostasDaTabela() {
+    if (!temExtras()) return propostas;
+    var proprias = Acesso.origensDoGrupo(origem);
+    return propostas.filter(function(p) { return proprias.indexOf(p.origem) !== -1 || (p.obra_uid && registros.has(p.obra_uid)); });
+  }
   function propostaPendente(uid, tipos) {
     tipos = tipos || ['edicao'];
-    return propostas.find(function(p) { return p.obra_uid === uid && p.situacao === 'pendente' && tipos.indexOf(p.tipo) !== -1; }) || null;
+    return propostasDaTabela().find(function(p) { return p.obra_uid === uid && p.situacao === 'pendente' && tipos.indexOf(p.tipo) !== -1; }) || null;
   }
   // Quem decide esta proposta: depende do perfil de quem propos (guardado na proposta).
-  function podeDecidir(p) { return !visao && !ehFiltro() && Acesso.podeAprovar(p.origem || origem, p.perfil_autor, p.criado_por); }
+  // Proposta de obra de outra origem (DPL mostrando DPJ): decide-se só na tabela da origem dela.
+  function podeDecidir(p) {
+    if (temExtras() && p.origem && Acesso.origensDoGrupo(origem).indexOf(p.origem) === -1) return false;
+    return !visao && !ehFiltro() && Acesso.podeAprovar(p.origem || origem, p.perfil_autor, p.criado_por);
+  }
 
   function recarregarObra(uid) {
     return sb.from('obras').select(COLUNAS + ',excluido_em').eq('uid', uid).maybeSingle().then(function(res) {
@@ -186,7 +214,7 @@ var ObrasStore = (function() {
     return itens.reduce(function(fila, item) {
       return fila.then(function() {
         var r = registros.get(item.uid);
-        var propor = ehFiltro() ? propoeObra(r) : resultado.proposta;
+        var propor = ehFiltro() || ehExtra(r) ? propoeObra(r) : resultado.proposta;
         var mudancas = Object.assign({}, pendentes.get(item.uid));
         if (mudancas.sei) mudancas.sei = String(mudancas.sei).replace(/\D/g, '');
         if (Object.prototype.hasOwnProperty.call(mudancas, 'geom')) mudancas.geom = paraEwkt(mudancas.geom);
@@ -250,8 +278,15 @@ var ObrasStore = (function() {
   }
 
   // motivo: obrigatorio quando vira proposta (quem aprova le).
+  function soNaOrigem(uids, acao) {
+    var de = uids.map(function(u) { return registros.get(u); }).filter(ehExtra);
+    if (de.length) return Promise.reject(new Error('Para ' + acao + ' ' + de.map(function(r) { return r.codigo; }).join(', ') +
+      ', use a tabela da ' + de[0].origem + ' (a obra é de lá; aqui ela só aparece).'));
+    return null;
+  }
   function excluir(uid, motivo) {
     var r = registros.get(uid);
+    var bloqueio = soNaOrigem([uid], 'excluir'); if (bloqueio) return bloqueio;
     if (modoProposta()) {
       return sb.rpc('propor_exclusao', { p_obra: uid, p_motivo: motivo || '' }).then(function(res) {
         if (res.error) throw erro(res.error);
@@ -267,6 +302,7 @@ var ObrasStore = (function() {
   }
 
   function tramitarOrigem(uids, nova, data, descricao, sei) {
+    var bloqueio = soNaOrigem(uids, 'tramitar'); if (bloqueio) return bloqueio;
     if (modoProposta()) {
       return sb.rpc('propor_origem', { p_obras: uids, p_nova_origem: nova, p_data: data, p_descricao: descricao, p_sei: sei || null }).then(function(res) {
         if (res.error) throw erro(res.error);
@@ -285,6 +321,7 @@ var ObrasStore = (function() {
   }
 
   function anotar(uid, data, descricao, sei) {
+    var bloqueio = soNaOrigem([uid], 'anotar em'); if (bloqueio) return bloqueio;
     return sb.rpc('anotar', { p_obras: [uid], p_data: data, p_descricao: descricao, p_sei: sei || null }).then(function(res) {
       if (res.error) throw erro(res.error);
     });
@@ -375,7 +412,8 @@ var ObrasStore = (function() {
     ehFiltro: ehFiltro,
     podeDecidir: podeDecidir,
     modoProposta: modoProposta,
-    propostas: function() { return propostas; }, propostaPendente: propostaPendente, carregarPropostas: carregarPropostas,
+    temExtras: temExtras, ehExtra: function(uid) { return ehExtra(registros.get(uid)); },
+    propostas: propostasDaTabela, propostaPendente: propostaPendente, carregarPropostas: carregarPropostas,
     aprovar: aprovar, recusar: recusar, cancelar: cancelar, decidirVarios: decidirVarios,
     definirPendente: definirPendente, pendente: pendente, valorAtual: valorAtual,
     totalPendentes: totalPendentes, descartar: descartar, resumoPendentes: resumoPendentes, salvar: salvar,

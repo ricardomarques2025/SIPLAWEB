@@ -123,7 +123,8 @@ function ehOrigemPlanilhaPge(origem) { return ORIGENS_PLANILHA_PGE.indexOf(Strin
 // Colunas que aparecem na tabela de uma origem mesmo ocultas por padrão (26/11/2026: DPL com fonte e valor do projeto;
 // 30/11/2026: DPJ com valor do projeto, o mesmo da DPL nas obras ligadas).
 // Entram também na escolha de colunas já guardada no navegador (uma vez só: se a pessoa ocultar depois, fica oculta).
-var COLUNAS_EXTRAS_ORIGEM = { DPL: ['fonte', 'valor_projeto'], DPJ: ['valor_projeto'] };
+// 02/12/2026: DPL com a coluna Origem (mostra também as obras Fundeinfra da DPJ em licitação: Acesso.obrasDeOutraOrigem).
+var COLUNAS_EXTRAS_ORIGEM = { DPL: ['fonte', 'valor_projeto', 'origem'], DPJ: ['valor_projeto'] };
 
 // Títulos próprios de uma origem (tabela, ficha, exportação e "Colunas"); o campo no banco é o mesmo.
 // 02/12/2026, pedido do usuário: no FUNDEINFRA, "Valor aprovado" vira "Valor Aprovado C. G.".

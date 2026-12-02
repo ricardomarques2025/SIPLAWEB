@@ -353,13 +353,21 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-02.01';
+  var VERSAO_SITE = '2026-12-02.02';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.31', '02/12/2026', [
+      'Obras do Fundeinfra que estavam na DPL e na DPJ (19) viraram um registro só, o da DPJ; as observações das duas foram juntadas e a cópia da DPL ficou guardada no histórico.',
+      'A DPL continua mostrando essas obras: além das suas, as da DPJ com recurso do Fundeinfra em etapa Licitação (mapa, cartão, tabela com a coluna Origem, caderno e Painel). Na tabela da DPL elas se editam pela permissão da DPJ; excluir, tramitar, notas e aprovar, só na DPJ.',
+      'FUNDEINFRA: "Valor aprovado" passa a se chamar "Valor Aprovado C. G." (tabela, ficha, exportações, caderno e aprovações).'
+    ], [
+      'As obras do Fundeinfra que estavam repetidas na DPL e na DPJ agora são uma só (a da DPJ), e continuam aparecendo na DPL.',
+      'No FUNDEINFRA, o valor aprovado agora se chama "Valor Aprovado C. G.".'
+    ]],
     ['3.30', '01/12/2026', [
       'Painel › Visão geral: Avisos e aprovações no topo; depois o filtro por origem e os indicadores. Os gráficos foram retirados por enquanto (e o histórico de 30 dias, que só servia a eles, não é mais carregado).'
     ], [
@@ -814,6 +822,25 @@ var Acesso = (function() {
   // mapa, do cartão da página inicial, do caderno e (01/12/2026) da tabela da origem (DOR/DPJ); ficam na tabela FUNDEINFRA (para editar) e no Painel.
   function soNoFiltro(o) { return ehObraFundeinfra(o) && /conclu|inaugur/i.test((o && o.status) || ''); }
 
+  // Obras de outra origem que TAMBÉM aparecem numa origem (02/12/2026, decisão do usuário). As obras Fundeinfra que
+  // estavam na DPL e na DPJ viraram um registro só, o da DPJ; a DPL continua mostrando as obras da DPJ com fonte
+  // Fundeinfra em etapa Licitação (mapa, tabela, caderno, página inicial, Painel). A obra continua da DPJ: na tabela da
+  // DPL os atributos se editam pela permissão da DPJ; criar, excluir, tramitar, notas e aprovar, só na DPJ.
+  // A regra é automática: obra nova nessa situação entra na DPL sozinha; a que muda de etapa sai.
+  var OBRAS_DE_OUTRA_ORIGEM = {
+    DPL: { origens: ['DPJ'], fontes: ['Fundeinfra', 'Associativo-Fundeinfra'], etapas: ['Licitação'] }
+  };
+  function temObrasDeOutra(area) { return Object.prototype.hasOwnProperty.call(OBRAS_DE_OUTRA_ORIGEM, area); }
+  // Áreas (além da própria origem) em que a obra aparece: [] | ['DPL'].
+  function areasExtrasDaObra(o) {
+    if (!o) return [];
+    return Object.keys(OBRAS_DE_OUTRA_ORIGEM).filter(function(k) {
+      var f = OBRAS_DE_OUTRA_ORIGEM[k];
+      return f.origens.indexOf(o.origem) !== -1 && f.fontes.indexOf(o.fonte) !== -1 && f.etapas.indexOf(o.etapa) !== -1;
+    });
+  }
+  function ehObraExtra(area, o) { return areasExtrasDaObra(o).indexOf(area) !== -1; }
+
   // Grupos de origens (18/11/2026, script 028): uma área que dá acesso a várias origens e tem tabela única EDITÁVEL
   // (diferente dos filtros FUNDEINFRA/TARE, que são só consulta). PGE = Programa de Gestão de Estruturas, os 6 eixos da
   // Base Geral do PGE; eixo = número do eixo na planilha (obra nova escolhe o eixo, que define a origem).
@@ -841,6 +868,10 @@ var Acesso = (function() {
     ehObraDoFiltro: ehObraDoFiltro,           // ehObraDoFiltro('TARE', obra)
     ehObraFundeinfra: ehObraFundeinfra,
     soNoFiltro: soNoFiltro,                   // Fundeinfra concluída/inaugurada: só no FUNDEINFRA
+    obrasDeOutraOrigem: OBRAS_DE_OUTRA_ORIGEM, // { DPL: { origens: ['DPJ'], fontes, etapas } }
+    temObrasDeOutra: temObrasDeOutra,         // a origem mostra também obras de outra (DPL)?
+    areasExtrasDaObra: areasExtrasDaObra,     // áreas em que a obra aparece além da origem dela
+    ehObraExtra: ehObraExtra,                 // ehObraExtra('DPL', obra)
     url: SUPABASE.url,                        // funções do servidor (Edge Functions) usam o mesmo projeto
     ambiente: AMBIENTE,                       // 'producao' | 'homologacao'
     versao: VERSAO_SITE,

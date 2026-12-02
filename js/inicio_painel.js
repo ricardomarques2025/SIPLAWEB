@@ -79,6 +79,7 @@
       // FUNDEINFRA e TARE são filtros (fonte do recurso): os cartões contam as obras da DOR e da DPJ com aquela fonte.
       if (o.FONTE_FUNDEINFRA) contar('FUNDEINFRA', o);
       if (o.FONTE_TARE) contar('TARE', o);
+      (o.EXTRAS || []).forEach(function(a) { contar(a, o); });   // DPJ Fundeinfra em licitação: também no cartão DPL (02/12/2026)
       var grupo = Acesso.grupoDaOrigem(o.UNIDADE);   // PGE: soma os 6 eixos
       if (grupo) contar(grupo, o);
       if (o.ETAPA === 'Obra' && !concluida(o)) obra++;   // em obra: sem as concluídas/inauguradas

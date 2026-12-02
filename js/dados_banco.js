@@ -95,6 +95,7 @@ var DadosBanco = (function() {
       FONTE_FUNDEINFRA: ehFonteFundeinfra(o),
       FONTE_TARE: Acesso.ehObraDoFiltro('TARE', o),
       SO_FUNDEINFRA: Acesso.soNoFiltro(o),   // concluída/inaugurada: só no FUNDEINFRA, não na origem
+      EXTRAS: Acesso.areasExtrasDaObra(o),   // outras origens em que a obra também aparece (DPJ Fundeinfra em licitação -> DPL)
       IDCOD: o.codigo,
       IDCOD_LEGADO: o.idcod_legado,
       IDGRUPO: o.grupo ? o.grupo.codigo : null,

@@ -115,9 +115,10 @@
   }
 
   // ---------- Filtro por origem ----------
-  // Obra conta na origem dela e também no filtro em que entrar (FUNDEINFRA, TARE), para quem vê essa área.
+  // Obra conta na origem dela e também no filtro em que entrar (FUNDEINFRA, TARE) e na origem que a mostra também
+  // (DPL: DPJ Fundeinfra em licitação, 02/12/2026), para quem vê essa área. O total geral conta cada obra uma vez.
   function origensDaObra(o) {
-    return [o.origem].concat(Acesso.filtrosDaObra(o).filter(function(f) { return Acesso.podeVer(f); }));
+    return [o.origem].concat(Acesso.filtrosDaObra(o), Acesso.areasExtrasDaObra(o)).filter(function(f, i) { return i === 0 || Acesso.podeVer(f); });
   }
   function renderFiltros() {
     var contagem = {};

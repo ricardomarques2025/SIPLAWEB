@@ -378,7 +378,7 @@ var ObrasPainel = (function() {
     return camposTabela().filter(function(c) {
       if (extras.indexOf(c.campo) !== -1) return true;
       if (c.oculta) return false;
-      if (c.soFiltro) return ObrasStore.ehFiltro() || ObrasStore.ehGrupo();   // e na tabela única do grupo (PGE)   // coluna Origem: só nas tabelas FUNDEINFRA e TARE (DOR + DPJ)
+      if (c.soFiltro) return ObrasStore.ehFiltro() || ObrasStore.ehGrupo() || ObrasStore.temExtras();   // DPL: mostra a DPJ das obras de lá   // e na tabela única do grupo (PGE)   // coluna Origem: só nas tabelas FUNDEINFRA e TARE (DOR + DPJ)
       return c.comum || lista.some(function(r) { return r[c.campo] !== null && r[c.campo] !== undefined && r[c.campo] !== ''; });
     }).map(function(c) { return c.campo; });
   }
@@ -1018,7 +1018,7 @@ var ObrasPainel = (function() {
     var corpo = $('obrFichaCorpo');
     var html = '';
     var propondo = ObrasStore.modoProposta();
-    if (ObrasStore.podeAlterar() && !ObrasStore.ehFiltro()) {   // notas e tramitação: só na tabela da origem
+    if (ObrasStore.podeAlterar() && !ObrasStore.ehFiltro() && !ObrasStore.ehExtra(r.uid)) {   // notas e tramitação: só na tabela da origem (obra da DPJ na DPL: na DPJ)
       html += '<form class="form-tramite" id="obrFormNota"><h4>Registrar nota</h4><div class="form-grade">' +
         '<div class="campo"><label>Data</label><input type="date" name="data" required value="' + hojeIso() + '" max="' + hojeIso() + '"></div>' +
         '<div class="campo"><label>SEI (opcional)</label><input name="sei"></div>' +
@@ -1551,6 +1551,7 @@ var ObrasPainel = (function() {
     $('obrExcluir').addEventListener('click', function() {
       var r = ObrasStore.obter(fichaUid);
       if (!r) return;
+      if (ObrasStore.ehExtra(r.uid)) { toast('A obra ' + r.codigo + ' é da ' + r.origem + ' (aqui ela só aparece): para excluir, use a tabela da ' + r.origem + '.', true); return; }
       if (ObrasStore.modoProposta()) {
         var motivo = prompt('Propor a exclusão da obra ' + r.codigo + '. A exclusão só vale depois de aprovada.\n\nMotivo:');
         if (motivo === null) return;

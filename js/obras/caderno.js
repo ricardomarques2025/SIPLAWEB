@@ -195,6 +195,13 @@
       linhas = linhas.concat(doFiltro.map(o => Object.assign({}, o, { origem: filtro, origem_real: o.origem },
         o.origem === 'DPJ' ? { valor_aprovado: null, valor_contrato: null } : {})));
     }
+    // Origem que mostra também obras de outra (DPL: DPJ Fundeinfra em licitação, 02/12/2026): cópias com a origem do
+    // caderno, como nos filtros (sem valor aprovado e do contrato, como no caderno da DPJ).
+    for (const area of reais.filter(c => Acesso.temObrasDeOutra(c))) {
+      const X = Acesso.obrasDeOutraOrigem[area];
+      const extras = await lerPaginas(() => sb.from('obras').select(COLUNAS).in('origem', X.origens).in('fonte', X.fontes).in('etapa', X.etapas));
+      linhas = linhas.concat(extras.map(o => Object.assign({}, o, { origem: area, origem_real: o.origem, valor_aprovado: null, valor_contrato: null })));
+    }
     return linhas;
   }
 
