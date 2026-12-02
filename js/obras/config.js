@@ -79,7 +79,8 @@ var CAMPOS_OBRA = [
   { campo: 'contrato_projeto', titulo: 'Contrato do projeto', tipo: 'texto', largura: 120, oculta: true, grupo: 'Projeto' },
   { campo: 'projeto_inicio', titulo: 'Início do projeto', tipo: 'data', futuro: true, largura: 120, oculta: true, grupo: 'Projeto' },
   { campo: 'projeto_termino', titulo: 'Término do projeto', tipo: 'data', futuro: true, largura: 120, oculta: true, grupo: 'Projeto' },
-  { campo: 'valor_projeto', titulo: 'Valor do projeto', tipo: 'numero', moeda: true, largura: 150, oculta: true, grupo: 'Projeto' },
+  // "Valor planejado" desde 02/12/2026 (pedido do usuário; antes "Valor do projeto"); no PGE segue "VALOR DO PROJETO" da planilha.
+  { campo: 'valor_projeto', titulo: 'Valor planejado', tipo: 'numero', moeda: true, largura: 150, oculta: true, grupo: 'Projeto' },
   { campo: 'obra_inicio', titulo: 'Início da obra', tipo: 'data', futuro: true, largura: 120, oculta: true, grupo: 'Execução' },
   { campo: 'obra_termino', titulo: 'Término da obra', tipo: 'data', futuro: true, largura: 120, oculta: true, grupo: 'Execução' },
   { campo: 'avanco_fisico', titulo: 'Avanço físico (%)', tipo: 'numero', largura: 110, oculta: true, grupo: 'Execução' },

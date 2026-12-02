@@ -392,7 +392,7 @@
     if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true });
     cols.push({ t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
-    if (tem('valor_projeto')) cols.push({ t: 'VALOR DO PROJETO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
+    if (tem('valor_projeto')) cols.push({ t: 'VALOR PLANEJADO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
     if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: cfg.tituloAprovado || 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
     if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9, soma: 'valor_contrato' });
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
@@ -529,7 +529,7 @@
     if (comValor) {
       q('.tabela-rodape').classList.add('com-valor');
       q('.tabela-rodape col.c-sta').insertAdjacentHTML('afterend', '<col class="c-val">');
-      q('.tabela-rodape th:nth-child(6)').insertAdjacentHTML('afterend', '<th>VALOR DO PROJETO</th>');
+      q('.tabela-rodape th:nth-child(6)').insertAdjacentHTML('afterend', '<th>VALOR PLANEJADO</th>');
     }
     q('.tabela-rodape tbody tr').innerHTML = [num(o), o.rodovia, o.intervencao, o.descricao, fmtKm(o.ext_contrato_km), o.status]
       .concat(comValor ? [fmtReais(o.valor_projeto)] : [], [o.fonte, o.sei, o.contrato])
