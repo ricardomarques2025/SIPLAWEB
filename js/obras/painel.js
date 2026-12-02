@@ -393,6 +393,13 @@ var ObrasPainel = (function() {
           localStorage.setItem(marca, '1');
           localStorage.setItem(chaveColunas(), JSON.stringify(v));
         });
+        (COLUNAS_SAIRAM_ORIGEM[ORIGEM] || []).forEach(function(c) {
+          var marca = 'siplaweb.obras.colunaSaiu.' + ORIGEM + '.' + c;
+          if (localStorage.getItem(marca)) return;
+          v = v.filter(function(x) { return x !== c; });
+          localStorage.setItem(marca, '1');
+          localStorage.setItem(chaveColunas(), JSON.stringify(v));
+        });
         return v;
       }
     } catch (e) { /* sem storage */ }

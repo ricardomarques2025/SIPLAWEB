@@ -353,7 +353,7 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-02.04';
+  var VERSAO_SITE = '2026-12-02.05';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
@@ -364,7 +364,7 @@ var Acesso = (function() {
       'Obras do Fundeinfra que estavam na DPL e na DPJ (19) viraram um registro só, o da DPJ; as observações das duas foram juntadas e a cópia da DPL ficou guardada no histórico.',
       'A DPL continua mostrando essas obras: além das suas, as da DPJ com recurso do Fundeinfra em etapa Licitação (mapa, cartão, tabela com a coluna Origem, caderno e Painel). Na tabela da DPL elas se editam pela permissão da DPJ; excluir, tramitar, notas e aprovar, só na DPJ.',
       'FUNDEINFRA: "Valor aprovado" passa a se chamar "Valor Aprovado C. G." (tabela, ficha, exportações, caderno e aprovações).',
-      '"Valor do projeto" passa a se chamar "Valor planejado" (tabela, ficha, exportações e caderno; no PGE continua "VALOR DO PROJETO", como na planilha). Nas obras que estavam na DPL e na DPJ, o valor do contrato virou valor planejado: obra com valor do contrato não tem valor planejado. Na DPJ, na DPL e no FUNDEINFRA as colunas Valor do contrato e Valor planejado ficam lado a lado.'
+      '"Valor do projeto" passa a se chamar "Valor planejado" (tabela, ficha, exportações e caderno; no PGE continua "VALOR DO PROJETO", como na planilha). Nas obras que estavam na DPL e na DPJ, o valor do contrato virou valor planejado: obra com valor do contrato não tem valor planejado. Na DPJ e no FUNDEINFRA as colunas Valor do contrato e Valor planejado ficam lado a lado; a DPL mostra o Valor planejado (o do contrato fica em "Colunas").'
     ], [
       'As obras do Fundeinfra que estavam repetidas na DPL e na DPJ agora são uma só (a da DPJ), e continuam aparecendo na DPL.',
       'No FUNDEINFRA, o valor aprovado agora se chama "Valor Aprovado C. G.".',

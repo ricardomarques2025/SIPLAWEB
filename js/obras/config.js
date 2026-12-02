@@ -125,13 +125,16 @@ function ehOrigemPlanilhaPge(origem) { return ORIGENS_PLANILHA_PGE.indexOf(Strin
 // 30/11/2026: DPJ com valor do projeto, o mesmo da DPL nas obras ligadas).
 // Entram também na escolha de colunas já guardada no navegador (uma vez só: se a pessoa ocultar depois, fica oculta).
 // 02/12/2026: DPL com a coluna Origem (mostra também as obras Fundeinfra da DPJ em licitação: Acesso.obrasDeOutraOrigem).
-// 02/12/2026 (pedido do usuário, "por enquanto", para conferir): Valor do contrato e Valor do projeto visíveis e lado a
-// lado na DPJ, na DPL e no FUNDEINFRA (regra: obra com valor do contrato não tem valor do projeto).
+// 02/12/2026 (pedido do usuário): Valor do contrato e Valor planejado visíveis e lado a lado na DPJ e no FUNDEINFRA
+// (regra: obra com valor do contrato não tem valor planejado); a DPL mostra só o planejado.
 var COLUNAS_EXTRAS_ORIGEM = {
-  DPL: ['fonte', 'valor_projeto', 'origem', 'valor_contrato'],
+  DPL: ['fonte', 'valor_projeto', 'origem'],
   DPJ: ['valor_projeto', 'valor_contrato'],
   FUNDEINFRA: ['valor_contrato', 'valor_projeto']
 };
+// Colunas que saem do padrão de uma origem: tiradas uma vez também da escolha já guardada no navegador
+// (02/12/2026: a DPL não tem valor do contrato; a coluna fica só em "Colunas").
+var COLUNAS_SAIRAM_ORIGEM = { DPL: ['valor_contrato'] };
 // Origens em que a coluna Valor do projeto fica logo depois de Valor do contrato.
 var ORIGENS_VALORES_JUNTOS = ['DPL', 'DPJ', 'FUNDEINFRA', 'TARE'];
 
