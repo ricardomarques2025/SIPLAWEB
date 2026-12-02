@@ -124,15 +124,31 @@ function ehOrigemPlanilhaPge(origem) { return ORIGENS_PLANILHA_PGE.indexOf(Strin
 // 30/11/2026: DPJ com valor do projeto, o mesmo da DPL nas obras ligadas).
 // Entram também na escolha de colunas já guardada no navegador (uma vez só: se a pessoa ocultar depois, fica oculta).
 // 02/12/2026: DPL com a coluna Origem (mostra também as obras Fundeinfra da DPJ em licitação: Acesso.obrasDeOutraOrigem).
-var COLUNAS_EXTRAS_ORIGEM = { DPL: ['fonte', 'valor_projeto', 'origem'], DPJ: ['valor_projeto'] };
+// 02/12/2026 (pedido do usuário, "por enquanto", para conferir): Valor do contrato e Valor do projeto visíveis e lado a
+// lado na DPJ, na DPL e no FUNDEINFRA (regra: obra com valor do contrato não tem valor do projeto).
+var COLUNAS_EXTRAS_ORIGEM = {
+  DPL: ['fonte', 'valor_projeto', 'origem', 'valor_contrato'],
+  DPJ: ['valor_projeto', 'valor_contrato'],
+  FUNDEINFRA: ['valor_contrato', 'valor_projeto']
+};
+// Origens em que a coluna Valor do projeto fica logo depois de Valor do contrato.
+var ORIGENS_VALORES_JUNTOS = ['DPL', 'DPJ', 'FUNDEINFRA', 'TARE'];
 
 // Títulos próprios de uma origem (tabela, ficha, exportação e "Colunas"); o campo no banco é o mesmo.
 // 02/12/2026, pedido do usuário: no FUNDEINFRA, "Valor aprovado" vira "Valor Aprovado C. G.".
 var TITULOS_ORIGEM = { FUNDEINFRA: { valor_aprovado: 'Valor Aprovado C. G.' } };
 
 function camposObraDaOrigem(origem) {
-  var titulos = TITULOS_ORIGEM[String(origem || '').toUpperCase()];
-  if (titulos) return CAMPOS_OBRA.map(function(c) { return titulos[c.campo] ? Object.assign({}, c, { titulo: titulos[c.campo] }) : c; });
+  var cod = String(origem || '').toUpperCase();
+  var titulos = TITULOS_ORIGEM[cod];
+  var lista = titulos ? CAMPOS_OBRA.map(function(c) { return titulos[c.campo] ? Object.assign({}, c, { titulo: titulos[c.campo] }) : c; }) : CAMPOS_OBRA;
+  if (ORIGENS_VALORES_JUNTOS.indexOf(cod) !== -1) {
+    var proj = lista.find(function(c) { return c.campo === 'valor_projeto'; });
+    lista = lista.filter(function(c) { return c !== proj; });
+    var i = lista.findIndex(function(c) { return c.campo === 'valor_contrato'; });
+    lista.splice(i + 1, 0, proj);
+  }
+  if (titulos || ORIGENS_VALORES_JUNTOS.indexOf(cod) !== -1) return lista;
   if (!ehOrigemPlanilhaPge(origem)) return CAMPOS_OBRA;
   var porCampo = {};
   CAMPOS_OBRA.forEach(function(c) { porCampo[c.campo] = c; });
