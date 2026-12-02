@@ -305,10 +305,11 @@
   function nomeArea(a) { return a === 'JURISDICAO' ? 'Jurisdição' : a; }
   function linkArea(a) { return a === 'JURISDICAO' ? 'mapa.html?modulo=jurisdicao&tabela=dividida' : 'mapa.html?origem=' + encodeURIComponent(a) + '&tabela=dividida'; }
 
-  function tituloCampo(fonte, c) {
+  // obra: a linha atual da obra; obra Fundeinfra (DOR/DPJ) usa os títulos do FUNDEINFRA ("Valor Aprovado C. G.", 02/12/2026).
+  function tituloCampo(fonte, c, obra) {
     if (c === 'geom') return 'Traçado';
     if (c === 'vinculos') return 'Trechos da malha';
-    var lista = fonte === 'obras' ? CAMPOS_OBRA : CAMPOS;
+    var lista = fonte !== 'obras' ? CAMPOS : Acesso.ehObraFundeinfra(obra) ? camposObraDaOrigem('FUNDEINFRA') : CAMPOS_OBRA;
     var x = lista.find(function(k) { return k.campo === c; });
     return x ? x.titulo : c;
   }
@@ -353,7 +354,7 @@
       ? (p.tipo === 'tramite_exclusao' ? [['Motivo da remoção', m.motivo]] : []).concat([['Data', fmtData(m.data)],
           ['Nova situação', m.situacao || (p.tipo === 'tramite' ? '(mantém)' : '')], ['Descrição', m.descricao], ['Processo SEI', m.processo_sei]])
         .filter(function(l) { return l[1]; }).map(function(l) { return [l[0], null, l[1]]; })
-      : Object.keys(m).map(function(c) { return [tituloCampo(x.fonte, c), comAntes ? textoValor(c, r[c]) || '(vazio)' : null, textoValor(c, m[c]) || '(vazio)']; });
+      : Object.keys(m).map(function(c) { return [tituloCampo(x.fonte, c, r || m),comAntes ? textoValor(c, r[c]) || '(vazio)' : null, textoValor(c, m[c]) || '(vazio)']; });
     return { titulo: titulo, sub: sub, campos: campos, conflito: p.situacao === 'pendente' && r && p.versao_base != null && r.versao !== p.versao_base };
   }
   // ---------- Prévia do traçado (js/previa_tracado.js) ----------

@@ -54,7 +54,8 @@ var ObrasPainel = (function() {
   function hojeIso() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function fmtData(v) { if (!v) return ''; var p = String(v).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function fmtDataHora(v) { return v ? new Date(v).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''; }
-  function campo(c) { return CAMPOS_OBRA.find(function(x) { return x.campo === c; }); }
+  // Títulos da tabela aberta (no FUNDEINFRA, "Valor Aprovado C. G."; TITULOS_ORIGEM em config.js).
+  function campo(c) { return camposObraDaOrigem(ORIGEM).find(function(x) { return x.campo === c; }); }
   function exibir(c, v) {
     if (v === null || v === undefined || v === '') return '';
     if (c.tipo === 'data') return fmtData(v);

@@ -65,7 +65,8 @@
     // As obras antigas dessas origens ficam no banco so como backup e nao entram.
     FUNDEINFRA: {
       titulo: 'FUNDEINFRA',
-      fase: { titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
+      tituloAprovado: 'VALOR APROVADO C. G.',   // 02/12/2026, pedido do usuário (como na tabela FUNDEINFRA)
+      fase:{ titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       capitulos: [
         { titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO (DOR)', filtro: o => o.origem_real === 'DOR' && o.etapa === 'Obra' && !CONCLUIDA(o), secoes: [
@@ -385,7 +386,7 @@
     cols.push({ t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
     if (tem('valor_projeto')) cols.push({ t: 'VALOR DO PROJETO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
-    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
+    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: cfg.tituloAprovado || 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
     if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9, soma: 'valor_contrato' });
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
     cols.push({ t: 'PROCESSO', v: o => o.sei, w: 10.5 });

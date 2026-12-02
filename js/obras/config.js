@@ -125,7 +125,13 @@ function ehOrigemPlanilhaPge(origem) { return ORIGENS_PLANILHA_PGE.indexOf(Strin
 // Entram também na escolha de colunas já guardada no navegador (uma vez só: se a pessoa ocultar depois, fica oculta).
 var COLUNAS_EXTRAS_ORIGEM = { DPL: ['fonte', 'valor_projeto'], DPJ: ['valor_projeto'] };
 
+// Títulos próprios de uma origem (tabela, ficha, exportação e "Colunas"); o campo no banco é o mesmo.
+// 02/12/2026, pedido do usuário: no FUNDEINFRA, "Valor aprovado" vira "Valor Aprovado C. G.".
+var TITULOS_ORIGEM = { FUNDEINFRA: { valor_aprovado: 'Valor Aprovado C. G.' } };
+
 function camposObraDaOrigem(origem) {
+  var titulos = TITULOS_ORIGEM[String(origem || '').toUpperCase()];
+  if (titulos) return CAMPOS_OBRA.map(function(c) { return titulos[c.campo] ? Object.assign({}, c, { titulo: titulos[c.campo] }) : c; });
   if (!ehOrigemPlanilhaPge(origem)) return CAMPOS_OBRA;
   var porCampo = {};
   CAMPOS_OBRA.forEach(function(c) { porCampo[c.campo] = c; });
