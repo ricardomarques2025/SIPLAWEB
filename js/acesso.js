@@ -353,13 +353,18 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-02.05';
+  var VERSAO_SITE = '2026-12-03.01';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.32', '03/12/2026', [
+      'Campo novo "Status Fundeinfra", com lista de 12 opções (de "Obra Inaugurada" a "Anteprojeto em Fase Preparatória"). Aparece na tabela FUNDEINFRA (nas demais origens, em "Colunas"), na ficha e nas exportações; edita-se e propõe-se como os demais atributos. Não muda a Etapa nem o Status.'
+    ], [
+      'Novo campo "Status Fundeinfra" nas obras, com lista de opções. Ele aparece na tabela FUNDEINFRA.'
+    ]],
     ['3.31', '02/12/2026', [
       'Obras do Fundeinfra que estavam na DPL e na DPJ (19) viraram um registro só, o da DPJ; as observações das duas foram juntadas e a cópia da DPL ficou guardada no histórico.',
       'A DPL continua mostrando essas obras: além das suas, as da DPJ com recurso do Fundeinfra em etapa Licitação (mapa, cartão, tabela com a coluna Origem, caderno e Painel). Na tabela da DPL elas se editam pela permissão da DPJ; excluir, tramitar, notas e aprovar, só na DPJ.',

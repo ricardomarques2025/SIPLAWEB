@@ -29,6 +29,9 @@ var CAMPOS_OBRA = [
   { campo: 'ext_contrato_km', titulo: 'Extensão (km)', tipo: 'numero', largura: 110, grupo: 'Contratação' },
   { campo: 'etapa', titulo: 'Etapa', tipo: 'lista', largura: 120, comum: true, grupo: 'Situação' },
   { campo: 'status', titulo: 'Status', tipo: 'lista', largura: 170, comum: true, grupo: 'Situação' },
+  // Status Fundeinfra (script 035, 03/12/2026): lista própria de 12 valores; independente da etapa/status.
+  // Visível por padrão na tabela FUNDEINFRA (COLUNAS_EXTRAS_ORIGEM); nas demais, quando a origem tem valor.
+  { campo: 'status_fundeinfra', titulo: 'Status Fundeinfra', tipo: 'lista', largura: 210, grupo: 'Situação' },
   { campo: 'valor_aprovado', titulo: 'Valor aprovado', tipo: 'numero', moeda: true, largura: 150, oculta: true, grupo: 'Contratação' },
   { campo: 'valor_contrato', titulo: 'Valor do contrato', tipo: 'numero', moeda: true, largura: 150, oculta: true, grupo: 'Contratação' },
   { campo: 'fonte', titulo: 'Fonte', tipo: 'lista', largura: 150, grupo: 'Contratação' },
@@ -130,7 +133,8 @@ function ehOrigemPlanilhaPge(origem) { return ORIGENS_PLANILHA_PGE.indexOf(Strin
 var COLUNAS_EXTRAS_ORIGEM = {
   DPL: ['fonte', 'valor_projeto', 'origem'],
   DPJ: ['valor_projeto', 'valor_contrato'],
-  FUNDEINFRA: ['valor_contrato', 'valor_projeto']
+  // 03/12/2026: Status Fundeinfra (script 035)
+  FUNDEINFRA: ['valor_contrato', 'valor_projeto', 'status_fundeinfra']
 };
 // Colunas que saem do padrão de uma origem: tiradas uma vez também da escolha já guardada no navegador
 // (02/12/2026: a DPL não tem valor do contrato; a coluna fica só em "Colunas").

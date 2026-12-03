@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-02.05" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-03.01" />
 </head>
 <body>
 <header class="aj-topo">
@@ -401,6 +401,7 @@
   <h1>Tabela de obras</h1>
   <p>Disponível quando o mapa está aberto em <b>uma origem</b>. No menu esquerdo, clique em <b>Abrir tabela de obras</b>.</p>
   <p><b>Tabelas FUNDEINFRA e TARE</b>: listam as obras da DOR e da DPJ com aquela fonte do recurso, com a coluna <b>Origem</b>. Desde a versão 3.26 dá para <b>editar os atributos</b> ali mesmo (na célula, na ficha, em <b>Editar atributos</b> e no traçado): a mudança vai para a própria obra, na origem dela. Vale a sua permissão na <b>origem de cada obra</b>: se você grava direto na DPJ, grava; se só propõe, vira uma proposta para a DPJ aprovar; nas obras de uma origem em que você só consulta, a linha fica travada (em <b>Editar atributos</b>, marque só obras das origens em que você edita). <b>Nova obra</b>, <b>Excluir</b>, tramitar, registrar nota e <b>aprovar</b> continuam na tabela da origem (DOR ou DPJ).</p>
+  <p><b>Status Fundeinfra</b> (versão 3.32): campo de lista com a situação da obra no programa Fundeinfra: Obra Inaugurada, Obra Concluída, Obra Concluída Municipal, Obras em Andamento, Integradas em Andamento, Projeto em Andamento, Anteprojeto em Andamento, Integrada em Licitação, Integrada em Fase Preparatória, Projeto em licitação, Projeto em Fase Preparatória e Anteprojeto em Fase Preparatória. A coluna aparece na tabela FUNDEINFRA (nas demais, em <b>Colunas</b>) e se edita como os outros atributos. É independente da Etapa e do Status: mudar um não muda o outro.</p>
   <ul>
     <li><b>Tela cheia</b> ou <b>Dividida com o mapa</b>: no modo dividido, arraste a borda para mudar a largura.</li>
     <li><b>Colunas</b> com os nomes e na ordem da planilha de obras: <b>ID</b>, Proposta, Fase, Rodovia, Intervenção, <b>Trecho</b>, <b>Extensão (km)</b>, Status, <b>Valor aprovado</b>, <b>Valor do contrato</b>, Fonte, <b>Processo</b> (SEI), Contrato e <b>Previsão de conclusão</b>; depois as demais (Modalidade, Município...). <b>ID</b>, <b>Tipo</b> e os <b>valores</b> ficam ocultos até você ligar em <b>Colunas</b> (os valores também não aparecem no popup do mapa; ficam na ficha e nos cadernos) (o ID é só a ordem da planilha, usada nos cadernos).</li>
@@ -688,7 +689,7 @@
     <li>Todos: <b>origens com dados atrasados</b> (amarelo depois de 45 dias, vermelho depois de 90). O aviso fica até a origem atualizar a data de referência.</li>
   </ul>
   <h2>Configurações</h2>
-  <p><span class="aj-nivel n5">Administrador</span>: <b>Perfis de acesso</b> (o que cada perfil pode fazer e de quem aprova as propostas; só o administrador master altera, cria ou exclui perfis sem uso), <b>Listas de valores</b> (as opções das listas suspensas das obras: etapa, status, intervenção, modalidade, fonte e fase; incluir, renomear, juntar, mudar a ordem, desativar e excluir valor sem uso. Renomear troca o valor também nas obras que o usam, com registro no histórico de cada uma; <b>Juntar com…</b> passa as obras de um valor repetido para outro da lista (pode guardar o texto antigo nas observações) e tira o repetido da lista; desativar só tira o valor da lista suspensa), quadro <b>Quem pode o quê</b> (perfil de cada pessoa por área), <b>Camadas editáveis</b> (marque as camadas que cada pessoa com perfil que edita camadas pode editar; grava ao marcar) e <b>Acessos recentes</b>.</p>
+  <p><span class="aj-nivel n5">Administrador</span>: <b>Perfis de acesso</b> (o que cada perfil pode fazer e de quem aprova as propostas; só o administrador master altera, cria ou exclui perfis sem uso), <b>Listas de valores</b> (as opções das listas suspensas das obras: etapa, status, intervenção, modalidade, fonte, fase e status Fundeinfra; incluir, renomear, juntar, mudar a ordem, desativar e excluir valor sem uso. Renomear troca o valor também nas obras que o usam, com registro no histórico de cada uma; <b>Juntar com…</b> passa as obras de um valor repetido para outro da lista (pode guardar o texto antigo nas observações) e tira o repetido da lista; desativar só tira o valor da lista suspensa), quadro <b>Quem pode o quê</b> (perfil de cada pessoa por área), <b>Camadas editáveis</b> (marque as camadas que cada pessoa com perfil que edita camadas pode editar; grava ao marcar) e <b>Acessos recentes</b>.</p>
 </article>
 
 <article id="camadas-edicao" data-cat="Mapa" data-titulo="Editar camadas no mapa" data-termos="editar camadas desenhar ponto linha polígono área de estudo pontos genéricos linhas genéricas malha complementar geo_pt_base geo_lin_base geo_pol_base importar geojson vértices excluir cópias arquivadas PTO LIN GEO" data-rel="admin-painel jurisdicao-malha obras-tracado">
@@ -831,7 +832,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-02.05"></script>
-<script src="js/ajuda.js?v=2026-12-02.05"></script>
+<script src="js/acesso.js?v=2026-12-03.01"></script>
+<script src="js/ajuda.js?v=2026-12-03.01"></script>
 </body>
 </html>
