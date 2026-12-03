@@ -25,6 +25,8 @@ const MAPA_PANES = {
   ferroviasPane: 270,
   // Polo Goiânia (concessão ANTT): faixa colorida por baixo das rodovias, acima das ferrovias.
   poloGoianiaPane: 285,
+  // Estrada Parque (GO-341, PL 209/2026): faixa verde por baixo das rodovias, acima do Polo Goiânia.
+  estradaParquePane: 286,
   // Concessões (Lotes 1 a 3 do Relatório Técnico 2026): logo abaixo do Polo Goiânia.
   concessoesPane: 284,
   sreBasePane: 300,

@@ -478,6 +478,11 @@ map.addControl(new LogoMapaControl());
   // Com 'ampliacao', concessoesFiltroAtivo fica ligado e concessoesSoAmpliacao separa as peças da ampliação.
   var concessoesSoAmpliacao = false;
   var CICLO_CONCESSOES = ['desligado', 'polo', 'todas', 'ampliacao'];
+  // Estrada Parque (03/12/2026): Estrada Parque Nascentes do Araguaia, GO-341 km 82–105 em Mineiros (Projeto de Lei
+  // nº 209/2026, ALEGO). Desenho da sre_base recortado pelo km (SIPLAWEB/DADOS/estrada_parque/gerar_estrada_parque.sql).
+  // Arquivo lido só ao ligar; ao ligar, o mapa enquadra o trecho.
+  var estradaParqueData = null, estradaParqueLayer = null, estradaParqueFiltroAtivo = false, estradaParqueCarga = null;
+  var COR_ESTRADA_PARQUE = '#15803d';
   function modoConcessoes() {
     return poloGoianiaFiltroAtivo ? 'polo' : !concessoesFiltroAtivo ? 'desligado' : concessoesSoAmpliacao ? 'ampliacao' : 'todas';
   }
@@ -2941,6 +2946,11 @@ map.addControl(new LogoMapaControl());
       btnConcessoes.setAttribute('aria-pressed', String(modoConc !== 'desligado'));
       btnConcessoes.querySelectorAll('.ciclo-opcao').forEach(function(op) { op.classList.toggle('ciclo-ativa', op.dataset.modo === modoConc); });
     }
+    var btnEstradaParque = document.getElementById('toggleEstradaParque');
+    if (btnEstradaParque) {
+      btnEstradaParque.classList.toggle('ativo-filtro', estradaParqueFiltroAtivo);
+      btnEstradaParque.setAttribute('aria-pressed', String(estradaParqueFiltroAtivo));
+    }
     var btnExtraBase = document.getElementById('toggleExtraBase');
     if (btnExtraBase) {
       btnExtraBase.classList.toggle('ativo-filtro', extraBaseFiltroAtivo);
@@ -4246,6 +4256,75 @@ map.addControl(new LogoMapaControl());
         return false;
       });
       if (perto) achados.push(popupPoloGoiania(camada.feature));
+    });
+    return achados.join('</section><section class="popup-area-sobreposta">');
+  });
+
+  function carregarEstradaParque() {
+    if (!estradaParqueCarga) estradaParqueCarga = fetchGeoJSON('data/estrada_parque.geojson', false).then(function(d) { estradaParqueData = d; return d; });
+    return estradaParqueCarga;
+  }
+  function desenharEstradaParque(enquadrar) {
+    if (estradaParqueLayer) map.removeLayer(estradaParqueLayer);
+    estradaParqueLayer = null;
+    var bloco = document.getElementById('blocoLegendaEstradaParque');
+    if (bloco) bloco.style.display = estradaParqueFiltroAtivo && estradaParqueData ? '' : 'none';
+    if (!estradaParqueFiltroAtivo) return;
+    if (!estradaParqueData) { carregarEstradaParque().then(function(d) { if (d && estradaParqueFiltroAtivo) desenharEstradaParque(enquadrar); }); return; }
+    var feicoes = estradaParqueData.features || [];
+    var leg = document.getElementById('legendaEstradaParque');
+    if (leg && !leg.childElementCount) {
+      leg.innerHTML = feicoes.map(function(f) {
+        return '<div class="legenda-item" data-leg="estrada_parque|' + escapeHtml(valorSeguro(f, 'GEOCOD')) + '"><svg width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">' +
+          '<path d="M0 8H48" stroke="' + COR_ESTRADA_PARQUE + '" stroke-width="12" stroke-opacity="0.55" fill="none"/>' +
+          '<path d="M0 8H48" stroke="#cc0000" stroke-width="1.5" fill="none"/></svg>' +
+          '<span>' + escapeHtml(valorSeguro(f, 'nome')) + ' · ' + escapeHtml(valorSeguro(f, 'rodovia')) + ' km ' +
+          formatarNumeroPopup(valorSeguro(f, 'km_ini'), 0) + '–' + formatarNumeroPopup(valorSeguro(f, 'km_fim'), 0) + '</span></div>';
+      }).join('') + '<div class="legenda-nota-polo">Projeto de Lei nº 209/2026 (ALEGO), em tramitação</div>';
+    }
+    var dados = { type: 'FeatureCollection', features: feicoes.filter(function(f) {
+      return tcPassa('estrada_parque', f) && passaFiltroLegenda('estrada_parque', valorSeguro(f, 'GEOCOD'));
+    }) };
+    // Faixa verde larga por baixo das rodovias (como o Polo Goiânia), larga o bastante para aparecer em volta das obras.
+    estradaParqueLayer = L.geoJSON(dados, {
+      pane: 'estradaParquePane',
+      style: function() { return { color: COR_ESTRADA_PARQUE, weight: 22, opacity: 0.55, lineCap: 'round', lineJoin: 'round' }; },
+      onEachFeature: function(feature, layer) {
+        vincularPopupComAreaClique(layer, function() { return popupEstradaParque(feature); });
+      }
+    }).addTo(map);
+    if (enquadrar && dados.features.length) map.fitBounds(estradaParqueLayer.getBounds(), { padding: [60, 60], maxZoom: 12 });
+  }
+  function popupEstradaParque(feature) {
+    return construirPopupAreaBase(feature, 'Estrada Parque · ' + valorSeguro(feature, 'nome'), [
+      { rotulo: 'Rodovia', nome: 'rodovia' },
+      { rotulo: 'Km inicial', nome: 'km_ini', tipo: 'numero' },
+      { rotulo: 'Km final', nome: 'km_fim', tipo: 'numero' },
+      { rotulo: 'Extensão na lei (km)', nome: 'ext_lei', tipo: 'numero' },
+      { rotulo: 'Extensão na malha SRE (km)', nome: 'ext_sre', tipo: 'numero' },
+      { rotulo: 'Município', nome: 'municipio' },
+      { rotulo: 'Segmentos SRE', nome: 'segmentos' },
+      { rotulo: 'Instrumento', nome: 'ato' },
+      { rotulo: 'Autoria', nome: 'autoria' },
+      { rotulo: 'Situação', nome: 'situacao' },
+      { rotulo: 'Diretrizes', nome: 'diretrizes' },
+      { rotulo: 'Contexto', nome: 'contexto' }
+    ], 'estrada_parque');
+  }
+  // Como no Polo Goiânia: clicando na rodovia por cima da faixa, o popup também traz a Estrada Parque.
+  registrarFontePopupNoPonto(function(latlng) {
+    if (!estradaParqueFiltroAtivo || !estradaParqueLayer || !map.hasLayer(estradaParqueLayer)) return '';
+    var alvo = map.latLngToLayerPoint(latlng), achados = [];
+    estradaParqueLayer.eachLayer(function(camada) {
+      var linhas = camada.getLatLngs();
+      if (linhas.length && !Array.isArray(linhas[0])) linhas = [linhas];
+      var perto = linhas.some(function(linha) {
+        for (var i = 1; i < linha.length; i++) {
+          if (L.LineUtil.pointToSegmentDistance(alvo, map.latLngToLayerPoint(linha[i - 1]), map.latLngToLayerPoint(linha[i])) <= 12) return true;
+        }
+        return false;
+      });
+      if (perto) achados.push(popupEstradaParque(camada.feature));
     });
     return achados.join('</section><section class="popup-area-sobreposta">');
   });
@@ -9082,6 +9161,7 @@ map.addControl(new LogoMapaControl());
     desenharFerrovias();
     desenharPoloGoiania();
     desenharConcessoes();
+    desenharEstradaParque();
     desenharExtraBase();
     desenharBuffer();
     desenharLocalidades();
@@ -9152,6 +9232,7 @@ map.addControl(new LogoMapaControl());
     poloGoianiaFiltroAtivo = false;
     concessoesFiltroAtivo = false;
     concessoesSoAmpliacao = false;
+    estradaParqueFiltroAtivo = false;
     extraBaseFiltroAtivo = false;
     hidrografiaFiltroAtivo = false;
     bufferFiltroAtivo = false;
@@ -9159,6 +9240,7 @@ map.addControl(new LogoMapaControl());
     desenharFerrovias();
     desenharPoloGoiania();
     desenharConcessoes();
+    desenharEstradaParque();
     desenharExtraBase();
     desenharHidrografia();
     desenharBuffer();
@@ -9289,6 +9371,8 @@ map.addControl(new LogoMapaControl());
     concessoesFiltroAtivo = false;
     concessoesSoAmpliacao = false;
     desenharConcessoes();
+    estradaParqueFiltroAtivo = false;
+    desenharEstradaParque();
     extraBaseFiltroAtivo = false;
     desenharExtraBase();
     hidrografiaFiltroAtivo = false;
@@ -9952,6 +10036,17 @@ map.addControl(new LogoMapaControl());
     });
   }
 
+  var btnToggleEstradaParque = document.getElementById('toggleEstradaParque');
+  if (btnToggleEstradaParque) {
+    btnToggleEstradaParque.addEventListener('click', function() {
+      estradaParqueFiltroAtivo = !estradaParqueFiltroAtivo;
+      atualizarBotoesBase();
+      desenharEstradaParque(estradaParqueFiltroAtivo);
+      var tab = window.TabelaCamadas && TabelaCamadas.atual && TabelaCamadas.atual();
+      if (tab === 'estrada_parque' && !estradaParqueFiltroAtivo) TabelaCamadas.fechar();
+    });
+  }
+
   // Botão único Polo Goiânia/Concessões: desligado › Polo Goiânia › Concessões › Concessões − Polo › desligado.
   // Tabela de atributos aberta numa dessas camadas acompanha o estado (fecha quando desliga).
   var btnToggleConcessoes = document.getElementById('toggleConcessoes');
@@ -10509,6 +10604,10 @@ map.addControl(new LogoMapaControl());
         return { type: 'FeatureCollection', features: feicoesConcessoesDoModo(d, true) };
       });
     }, function() { definirModoConcessoes('ampliacao'); }, ROTULOS_CONCESSOES, ORDEM_CONCESSOES);
+    reg('estrada_parque', 'Estrada Parque', function() { return estradaParqueData || carregarEstradaParque(); }, function() { estradaParqueFiltroAtivo = true; },
+      { nome: 'Nome', rodovia: 'Rodovia', km_ini: 'Km inicial', km_fim: 'Km final', ext_lei: 'Extensão na lei (km)', ext_sre: 'Extensão na malha SRE (km)',
+        municipio: 'Município', segmentos: 'Segmentos SRE', ato: 'Instrumento', autoria: 'Autoria', situacao: 'Situação', diretrizes: 'Diretrizes', contexto: 'Contexto' },
+      ['nome', 'rodovia', 'km_ini', 'km_fim', 'ext_lei', 'municipio', 'ato', 'situacao']);
     reg('pedagios', 'Pedágios', function() { return pedagiosData; }, function() { pedagiosFiltroAtivo = true; },
       { NOME: 'Nome', OPERADOR: 'Operador', RODOVIA: 'Rodovia', KM: 'Km', MUNICIPIO: 'Município', JURISDICAO: 'Jurisdição', TIPO: 'Tipo', CONTRATO: 'Contrato', OBS: 'Observação' },
       ['NOME', 'OPERADOR', 'RODOVIA', 'KM', 'MUNICIPIO', 'JURISDICAO', 'TIPO', 'CONTRATO', 'OBS']);
