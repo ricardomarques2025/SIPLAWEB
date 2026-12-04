@@ -479,10 +479,10 @@ map.addControl(new LogoMapaControl());
   var concessoesSoAmpliacao = false;
   var CICLO_CONCESSOES = ['desligado', 'polo', 'todas', 'ampliacao'];
   // Estrada Parque (03/12/2026): Estrada Parque Nascentes do Araguaia, GO-341 km 82–105 em Mineiros (Projeto de Lei
-  // nº 209/2026, ALEGO). Desenho da sre_base recortado pelo km (SIPLAWEB/DADOS/estrada_parque/gerar_estrada_parque.sql).
+  // nº 209/2026, ALEGO). Desenho enviado pelo usuário (04/12): 341EGO0010 km 3,08–29,44 da sre_base (SIPLAWEB/DADOS/estrada_parque/gerar_estrada_parque_trecho.py).
   // Arquivo lido só ao ligar; ao ligar, o mapa enquadra o trecho.
   var estradaParqueData = null, estradaParqueLayer = null, estradaParqueFiltroAtivo = false, estradaParqueCarga = null;
-  var COR_ESTRADA_PARQUE = '#15803d';
+  var COR_ESTRADA_PARQUE = '#4ade80';
   function modoConcessoes() {
     return poloGoianiaFiltroAtivo ? 'polo' : !concessoesFiltroAtivo ? 'desligado' : concessoesSoAmpliacao ? 'ampliacao' : 'todas';
   }
@@ -4298,9 +4298,11 @@ map.addControl(new LogoMapaControl());
   function popupEstradaParque(feature) {
     return construirPopupAreaBase(feature, 'Estrada Parque · ' + valorSeguro(feature, 'nome'), [
       { rotulo: 'Rodovia', nome: 'rodovia' },
-      { rotulo: 'Km inicial', nome: 'km_ini', tipo: 'numero' },
-      { rotulo: 'Km final', nome: 'km_fim', tipo: 'numero' },
+      { rotulo: 'Km inicial (projeto de lei)', nome: 'km_ini', tipo: 'numero' },
+      { rotulo: 'Km final (projeto de lei)', nome: 'km_fim', tipo: 'numero' },
       { rotulo: 'Extensão na lei (km)', nome: 'ext_lei', tipo: 'numero' },
+      { rotulo: 'Km inicial na malha SRE', nome: 'km_sre_ini', tipo: 'numero' },
+      { rotulo: 'Km final na malha SRE', nome: 'km_sre_fim', tipo: 'numero' },
       { rotulo: 'Extensão na malha SRE (km)', nome: 'ext_sre', tipo: 'numero' },
       { rotulo: 'Município', nome: 'municipio' },
       { rotulo: 'Segmentos SRE', nome: 'segmentos' },
