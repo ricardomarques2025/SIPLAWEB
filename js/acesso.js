@@ -353,13 +353,20 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-04.01';
+  var VERSAO_SITE = '2026-12-04.02';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.34', '04/12/2026', [
+      'Legenda do PGE (GME, GMK, PGE1, GPP, PGE3 e PGE4) pela FASE: cada origem lista as fases que tem (Projeto em planejamento, Projeto em licitação, Projeto em execução, Projeto concluído, Obra não iniciada, Obra em licitação, Obra em execução, Obra concluída, Integrada em licitação, Integrada contratada), com o número de obras e a placa usada no mapa. Clicar numa fase mostra só as obras dela. As placas no mapa não mudaram.',
+      'Obras de arte do PGE atualizadas pela planilha de 04/12/2026 (636 obras: valores, nº do ponto, SEI, contratos, convênios, datas e coordenadas).'
+    ], [
+      'A legenda do PGE agora mostra a fase de cada obra, com o número de obras. Clique numa fase para ver só as obras dela.',
+      'As obras de arte do PGE foram atualizadas pela planilha mais recente.'
+    ]],
     ['3.33', '03/12/2026', [
       'Camada de referência nova "Estrada Parque" (botão em Camadas de referência): Estrada Parque Nascentes do Araguaia, GO-341 do km 82 ao km 105, em Mineiros (Projeto de Lei nº 209/2026, ALEGO, em tramitação). Traçado da GO-341 a partir da divisa com o MS (26,5 km; km 3,1 a 29,4 da malha SRE). Ao ligar, o mapa enquadra o trecho; faixa verde-clara sob a rodovia, legenda, popup (também ao clicar na rodovia por cima da faixa) e tabela de atributos.'
     ], [

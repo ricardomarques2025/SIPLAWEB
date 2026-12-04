@@ -7374,8 +7374,22 @@ map.addControl(new LogoMapaControl());
   }
 
   function chaveLegendaPontoFiltro(item) {
+    if (ORIGENS_FASE_PGE.indexOf(origemObraPonto(item)) >= 0) return 'P:' + faseLegendaPge(item);
     var info = OBRAS_PONTOS_INFO[chaveLegendaObraPonto(item)];
     return 'P:' + (info ? info.label : '');
+  }
+
+  // Legenda do PGE pela FASE (04/12/2026; FASES_PGE em js/estilos.js)
+  function faseLegendaPge(item) {
+    return String((item && item.FASE) || '').trim() || SEM_FASE_PGE;
+  }
+
+  // mapa: { fase: { n: nº de obras, placas: { chave da placa: nº } } }
+  function registrarFaseLegendaPge(mapa, item, chavePlaca) {
+    var fase = faseLegendaPge(item);
+    var r = mapa[fase] || (mapa[fase] = { n: 0, placas: {} });
+    r.n++;
+    r.placas[chavePlaca] = (r.placas[chavePlaca] || 0) + 1;
   }
 
   // Marca os itens clicáveis e realça os escolhidos. comLimpeza: grupo com escolha que sumiu da legenda (camada
@@ -7542,19 +7556,44 @@ map.addControl(new LogoMapaControl());
     renderizarLegendaPontos('legendaDsv', legendasVisiveis || {});
   }
 
+  // Legenda das origens do PGE pela FASE (04/12/2026): uma linha por fase, na ordem de FASES_PGE, com a placa mais
+  // usada pelas obras daquela fase e o nº de obras. O nº fica fora de .legenda-texto: o filtro compara só o texto.
+  function renderizarLegendaFasesPge(alvoId, fases) {
+    var alvo = document.getElementById(alvoId); if (!alvo) return;
+    var bloco = alvo.closest('.bloco');
+    alvo.innerHTML = '';
+    fases = fases || {};
+    var ordem = FASES_PGE.filter(function(f) { return fases[f]; })
+      .concat(Object.keys(fases).filter(function(f) { return FASES_PGE.indexOf(f) < 0 && f !== SEM_FASE_PGE; }).sort())
+      .concat(fases[SEM_FASE_PGE] ? [SEM_FASE_PGE] : []);
+    ordem.forEach(function(fase) {
+      var r = fases[fase];
+      var chave = Object.keys(r.placas).sort(function(a, b) { return r.placas[b] - r.placas[a]; })[0];
+      var info = OBRAS_PONTOS_INFO[chave] || OBRAS_PONTOS_INFO.Padrao;
+      var item = document.createElement('div');
+      item.className = 'legenda-item';
+      item.innerHTML =
+        criarHtmlSimboloObraPonto(info.classe, 'legenda-ponto-simbolo', info.icone) +
+        '<div class="legenda-texto">' + escapeHtml(fase) + '</div>' +
+        '<span class="legenda-qtd">' + r.n.toLocaleString('pt-BR') + '</span>';
+      alvo.appendChild(item);
+    });
+    bloco.style.display = ordem.length ? '' : 'none';
+  }
+
   function renderizarLegendaGme(legendasVisiveis) {
-    renderizarLegendaPontos('legendaGme', legendasVisiveis || {});
+    renderizarLegendaFasesPge('legendaGme', legendasVisiveis);
   }
 
   function renderizarLegendaGmk(legendasVisiveis) {
-    renderizarLegendaPontos('legendaGmk', legendasVisiveis || {});
+    renderizarLegendaFasesPge('legendaGmk', legendasVisiveis);
   }
 
   // legendaPge: { PGE1: {...}, GPP: {...}, ... } -> blocos legendaPge1, legendaGpp, legendaPge3, legendaPge4
   function renderizarLegendaPge(legendaPge) {
     Object.keys(EIXOS_PGE).forEach(function(e) {
       var o = EIXOS_PGE[e];
-      renderizarLegendaPontos('legenda' + o.charAt(0) + o.slice(1).toLowerCase(), (legendaPge || {})[o] || {});
+      renderizarLegendaFasesPge('legenda' + o.charAt(0) + o.slice(1).toLowerCase(), (legendaPge || {})[o]);
     });
   }
 
@@ -8283,9 +8322,9 @@ map.addControl(new LogoMapaControl());
         var origemLegenda = origemObraPonto(itemFiltrado);
         if (origemLegenda === 'DOC') tiposVisiveisDoc[tipoLegenda] = true;
         else if (origemLegenda === 'DSV') tiposVisiveisDsv[tipoLegenda] = true;
-        else if (origemLegenda === 'GME') tiposVisiveisGme[tipoLegenda] = true;
-        else if (origemLegenda === 'GMK') tiposVisiveisGmk[tipoLegenda] = true;
-        else if (tiposVisiveisPge[origemLegenda]) tiposVisiveisPge[origemLegenda][tipoLegenda] = true;
+        else if (origemLegenda === 'GME') registrarFaseLegendaPge(tiposVisiveisGme, itemFiltrado, tipoLegenda);
+        else if (origemLegenda === 'GMK') registrarFaseLegendaPge(tiposVisiveisGmk, itemFiltrado, tipoLegenda);
+        else if (tiposVisiveisPge[origemLegenda]) registrarFaseLegendaPge(tiposVisiveisPge[origemLegenda], itemFiltrado, tipoLegenda);
         else if (origemLegenda === 'DOR') tiposVisiveisDor[tipoLegenda] = true;
         else if (origemLegenda === 'DMA') tiposVisiveisDma[tipoLegenda] = true;
         else if (origemLegenda === 'DPL') tiposVisiveisDpl[tipoLegenda] = true;

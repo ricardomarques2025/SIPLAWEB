@@ -533,6 +533,17 @@ const REGRAS_ESTILO = [
     });
   });
 
+  // Legenda do PGE pela FASE (04/12/2026, pedido do usuário): nas origens do PGE a legenda lista as fases (campo
+  // `fase`, ordem abaixo) com o nº de obras e a placa que a obra já usa no mapa; o clique filtra pela fase.
+  // O desenho no mapa não muda (placas de projeto, obra e concluída).
+  const ORIGENS_FASE_PGE = ['GME', 'GMK', 'PGE1', 'GPP', 'PGE3', 'PGE4'];
+  const FASES_PGE = [
+    'Projeto em planejamento', 'Projeto em licitação', 'Projeto em execução', 'Projeto concluído',
+    'Obra não iniciada', 'Obra em licitação', 'Obra em execução', 'Obra concluída',
+    'Integrada em licitação', 'Integrada contratada'
+  ];
+  const SEM_FASE_PGE = 'Sem fase';
+
   // Texto de ajuda dos botões de ORIGEM (aparece ao parar o mouse por meio segundo; js/mapa.js, ajudaBotoesOrigem).
   const DESCRICAO_ORIGENS = {
     FUNDEINFRA: 'FUNDEINFRA – obras da DOR e da DPJ pagas com recursos do Fundeinfra (fonte Fundeinfra ou Associativo-Fundeinfra)',
@@ -602,6 +613,9 @@ const REGRAS_ESTILO = [
   window.OBRAS_PONTOS_INFO = OBRAS_PONTOS_INFO;
   window.ORDEM_LEGENDA_PONTOS = ORDEM_LEGENDA_PONTOS;
   window.EIXOS_PGE = EIXOS_PGE;
+  window.ORIGENS_FASE_PGE = ORIGENS_FASE_PGE;
+  window.FASES_PGE = FASES_PGE;
+  window.SEM_FASE_PGE = SEM_FASE_PGE;
   window.ORIGENS_MUNICIPAIS = ORIGENS_MUNICIPAIS;
   window.ESTILO_UNIDADES_SAUDE = ESTILO_UNIDADES_SAUDE;
 
