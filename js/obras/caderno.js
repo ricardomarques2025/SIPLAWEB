@@ -388,6 +388,42 @@
     f.innerHTML = '<div class="ob-capa-titulo">' + duasLinhas(titulo) + (ano ? '<span class="ob-capa-ano">' + esc(ano) + '</span>' : '') + '</div>';
   }
 
+  // Páginas de abertura (07/12/2026), como no Caderno de Obras Rodoviárias de 26/11/2026: ficha (referência do caderno +
+  // tabela de revisões, sobre a onda verde; sem número impresso) e autoridades (governo e diretorias da GOINFRA).
+  // Os campos da tabela de revisões e da referência podem ser corrigidos na própria página antes de imprimir.
+  // AUTORIDADES: atualizar aqui quando mudarem (fonte: caderno da GOINFRA de 26/11/2026).
+  const AUTORIDADES = {
+    governo: [['GOVERNADOR', 'DANIEL ELIAS CARVALHO VILELA'], ['PRESIDENTE', 'ELIANE SIMONINI BALTAZAR'], ['VICE-PRESIDENTE', 'ALEXANDRO ALVES DOS SANTOS']],
+    diretorias: [['DIRETORIA DE CONTROLE INTERNO DA GESTÃO – DCI', 'GIANA SOUSA SENA RODRIGUES'], ['DIRETORIA FINANCEIRA – DFI', 'MELISSA DE CASTRO MACHADO'],
+      ['DIRETORIA DE GESTÃO INTEGRADA – DGI', 'JANAÍNA BORGES SILVÉRIO TEIXEIRA'], ['DIRETORIA DE LICITAÇÕES E CONTRATAÇÕES – DLC', 'TAÍS HELENA MUSSE ALMEIDA SILVA'],
+      ['DIRETORIA DE MANUTENÇÃO – DMA', 'FÁBIO LOUZADA BATISTA'], ['DIRETORIA DE OBRAS CIVIS – DOC', 'LORENA SILVA PEREIRA'],
+      ['DIRETORIA DE OBRAS RODOVIÁRIAS – DOR', 'REGINALDO ROSA DA PAIXÃO'], ['DIRETORIA DE PLANEJAMENTO – DPL', 'IZELMAN OLIVEIRA DA SILVA'],
+      ['DIRETORIA DE PROJETOS DE OBRAS RODOVIÁRIAS – DPJ', 'ALOÍSIO AUGUSTO DE ALMEIDA PIRES'], ['DIRETORIA DE SEGURANÇA VIÁRIA – DSV', 'FLÁVIO CAVALCANTE REIS']]
+  };
+  const MINUSCULAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o'];
+  const tituloCaso = t => String(t || '').toLowerCase().split(/\s+/).filter(Boolean)
+    .map((p, i) => i > 0 && MINUSCULAS.indexOf(p) >= 0 ? p : p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+  function montarFicha(titulo) {
+    const f = novaFolha('ob-ficha');
+    const hoje = new Date();
+    const data = hoje.toLocaleDateString('pt-BR');
+    f.innerHTML = '<div class="ob-ficha-ref" contenteditable="true" spellcheck="false">' +
+      '<p>GOINFRA/GO. Agência Goiana de Infraestrutura e Transportes – Goiás (GO).</p>' +
+      '<p>Caderno Técnico – ' + esc(tituloCaso(titulo)) + ', Agência Goiana de Infraestrutura e Transportes, Estado de Goiás -- 1. ed. -- Goiânia: GOINFRA/GO, ' + hoje.getFullYear() + '.</p></div>' +
+      '<table class="ob-ficha-revisoes"><thead><tr><th>Versão</th><th>Data</th><th>Descrição da Revisão</th><th>Responsável</th></tr></thead>' +
+      '<tbody><tr><td contenteditable="true">01</td><td contenteditable="true">' + data + '</td><td contenteditable="true">Atualização do Caderno</td>' +
+      '<td contenteditable="true">GOINFRA – DPL / GEREF</td></tr>' +
+      '<tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr></tbody></table>';
+    return f;
+  }
+  function montarAutoridades() {
+    const f = novaFolhaConteudo('ob-autoridades');
+    const bloco = l => '<div class="ob-autoridade"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span></div>';
+    f.querySelector('.ob-corpo').innerHTML = '<div class="ob-autoridades-colunas"><div>' + AUTORIDADES.governo.map(bloco).join('') + '</div>' +
+      '<div>' + AUTORIDADES.diretorias.map(bloco).join('') + '</div></div>';
+    return f;
+  }
+
   function montarDivisoria(titulo) {
     const f = novaFolha('ob-divisoria');
     f.innerHTML = '<div class="ob-divisoria-titulo">' + duasLinhas(titulo) + '</div>' + rodapeNumero('claro');
@@ -729,8 +765,14 @@
     const folhasNumeradas = [];   // [folha, linhaDoIndice?] na ordem: o numero sai da posicao final
     const marcar = (folha, linha) => { folhasNumeradas.push({ folha: folha, linha: linha }); return folha; };
 
-    if (tem('capa')) montarCapa(opcoes.titulo, opcoes.ano);
-    const aposCapa = $('paginas').children.length;   // o indice entra aqui, depois de montado o resto
+    if (tem('capa')) {
+      montarCapa(opcoes.titulo, opcoes.ano);
+      // Abertura (07/12/2026): ficha (sem número impresso) e autoridades, como no caderno da GOINFRA de 26/11/2026.
+      montarFicha(opcoes.titulo);
+      marcar(montarAutoridades());
+    }
+    // O índice entra aqui, depois de montado o resto. Com uma origem só, depois da divisória dela (como no PDF da GOINFRA).
+    let aposCapa = $('paginas').children.length;
 
     const fila = [];
     doc.forEach(function(org, io) {
@@ -738,6 +780,7 @@
       const lOrg = { nivel: 'origem', texto: (varias ? pre + ' ' : '') + org.titulo };
       indice.push(lOrg);
       marcar(montarDivisoria(org.titulo), lOrg);
+      if (!varias) aposCapa = $('paginas').children.length;
       let n = 0;
       if (tem('resumo')) {
         n++;
