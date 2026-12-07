@@ -137,14 +137,15 @@
   const FONTES = ['Tesouro', 'Fundeinfra', 'Associativo-Fundeinfra', 'Convênio', 'TARE', 'Doação'];
 
   // Cores por intervencao: destaque no mapa (contorno + miolo, como os tipos da jurisdicao) e fundo da linha na planilha
-  // (as cores dos cadernos da GOINFRA; fundos de 07/12/2026 = Caderno de Obras Rodoviárias de 26/11/2026). A primeira regra que casa vale. Rotulo = item da legenda das obras lineares
+  // (as cores dos cadernos da GOINFRA; fundos de 07/12/2026 = Caderno de Obras Rodoviárias de 26/11/2026:
+  // OAC e OAE cinza #d9d9d9, Duplicação azul-claro, Pavimentação lilás, Restauração verde). A primeira regra que casa vale. Rotulo = item da legenda das obras lineares
   // (null: tipo que so aparece como ponto).
   const ESTILOS = [
-    [/bueiro|oac/i, { contorno: '#c7f0ff', miolo: '#0891b2', fundo: '#caedfb' }, null],
+    [/bueiro|oac/i, { contorno: '#c7f0ff', miolo: '#0891b2', fundo: '#d9d9d9' }, null],
     [/duplica|capacidade/i, { contorno: '#9fe2ff', miolo: '#0a6cff', fundo: '#caedfb' }, 'Duplicação'],
     // Terceira Faixa (27/11/2026): azul esverdeado escuro, a mesma cor do mapa (js/mapa.js, estiloDor)
     [/terceira\s*faixa/i, { contorno: '#9fd8d6', miolo: '#0e5f6b', fundo: '#d4ecea' }, 'Terceira Faixa'],
-    [/ponte|oae|viaduto|passarela|passagem/i, { contorno: '#ffe0b3', miolo: '#b45309', fundo: '#caedfb' }, null],
+    [/ponte|oae|viaduto|passarela|passagem/i, { contorno: '#ffe0b3', miolo: '#b45309', fundo: '#d9d9d9' }, null],
     [/paviment|implanta/i, { contorno: '#ffd1f5', miolo: '#c2189b', fundo: '#fbe9fd' }, 'Pavimentação'],
     [/restaura|recupera|cbuq|micro/i, { contorno: '#b9ff9f', miolo: '#17b81a', fundo: '#e6f9db' }, 'Restauração'],
     [/prad/i, { contorno: '#d9f99d', miolo: '#4d7c0f', fundo: '#b6d6a8' }, 'PRAD'],
@@ -277,8 +278,8 @@
   // ---------- Estrutura: origem > capitulo > secao > obras ----------
   // Ordem do tipo de intervenção (pedido do usuário, 30/11/2026), em toda seção de toda origem: Duplicação, Terceira Faixa,
   // Pavimentação, Implantação, OAE (ponte, viaduto, passarela), Restauração, OAC; as demais em ordem alfabética; sem intervenção no fim.
-  // Ordem (07/12/2026) = a das cores no Caderno de Obras Rodoviárias de 26/11/2026: azuis (OAC, Duplicação, OAE),
-  // lilás (Pavimentação/Implantação), verde (Restauração); Terceira Faixa junto da Duplicação; demais no fim.
+  // Ordem (07/12/2026) = a do Caderno de Obras Rodoviárias de 26/11/2026: OAC (cinza), Duplicação (azul-claro), OAE (cinza),
+  // Pavimentação/Implantação (lilás), Restauração (verde); Terceira Faixa junto da Duplicação; demais no fim.
   const ORDEM_INTERVENCAO = [/bueiro|oac/i, /duplica|capacidade/i, /terceira\s*faixa/i, /oae|ponte|viaduto|passarela|passagem/i,
     /paviment/i, /implanta/i, /restaura|recupera|cbuq|micro/i];
   function grupoIntervencao(o) {

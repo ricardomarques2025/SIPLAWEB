@@ -95,7 +95,9 @@
   line-height: 1.2; overflow-wrap: anywhere;
 }
 .ob-tabela td.esq { text-align: center; }
-.ob-tabela tr.total td, .ob-tabela tr.total th { background: #d9d9d9; font-weight: 700; padding: 1.4mm 0.7mm; }
+/* Total: branco na planilha (como no caderno da GOINFRA de 26/11/2026, onde o cinza é de OAC/OAE); cinza nos quadros do resumo */
+.ob-tabela tr.total td, .ob-tabela tr.total th { background: #fff; font-weight: 700; padding: 1.4mm 0.7mm; }
+.ob-resumo tr.total td, .ob-resumo tr.total th { background: #d9d9d9; }
 
 /* Resumo */
 .ob-bloco { margin-bottom: 5mm; break-inside: avoid; }
