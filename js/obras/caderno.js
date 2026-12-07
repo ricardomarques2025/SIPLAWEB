@@ -18,24 +18,46 @@
 
   // ---------- Secoes por origem ----------
   const fonte = re => o => re.test(o.fonte || '');
-  const TESOURO = fonte(/^(tesouro|convênio)$/i);
+  // Tesouro (07/12/2026): também as fontes compostas "Tesouro / Convênio Exército", "Tesouro / Funproduzir" (iam para OUTRAS).
+  const TESOURO = fonte(/^(tesouro|convênio)\b/i);
   const modalidade = v => o => (o.modalidade || '') === v;
   const CONCLUIDA = o => /conclu|inaugur/i.test(o.status || '');   // concluída ou inaugurada (27/11/2026)
+  // Colunas da planilha fixas por seção (07/12/2026, como no Caderno de Obras Rodoviárias de 26/11/2026): entram sempre,
+  // mesmo vazias ("-"); sem esta lista, as opcionais só entram se alguma obra da planilha tem valor.
+  const COLS_DOR_OBRA = ['ext_contrato_km', 'valor_aprovado', 'valor_contrato', 'fonte', 'contrato', 'conclusao'];
+  const COLS_DOR_OBRA_PROPOSTA = ['proposta'].concat(COLS_DOR_OBRA);
+  // Resumo da DOR (07/12/2026) no modelo do Caderno de Obras Rodoviárias de 26/11/2026: quadro geral com as seções
+  // agrupadas (grupos = títulos das seções) e um quadro por intervenção para cada conjunto de grupos ("quadros").
+  // valores: linhas de valor aprovado/contratado no quadro geral; colunas dos quadros: 'aprovado' e/ou 'contrato'.
+  const COR_VERDE = '#00b050', COR_AZUL = '#4a90d9', COR_AZUL_ESCURO = '#1f5c80';
+  const RESUMO_DOR_ANDAMENTO = {
+    titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO', valores: true,
+    grupos: [{ titulo: 'GOINFRA', secoes: ['TESOURO'], cor: COR_VERDE }, { titulo: 'TARE', secoes: ['TARE'], cor: COR_AZUL },
+      { titulo: 'FUNDEINFRA/IFAG', secoes: ['FUNDEINFRA', 'IFAG'], cor: COR_AZUL_ESCURO }],
+    quadros: [{ titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO (TESOURO)', grupos: ['GOINFRA', 'TARE'], colunas: ['contrato'] },
+      { titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO (FUNDEINFRA)', grupos: ['FUNDEINFRA/IFAG'], colunas: ['aprovado', 'contrato'] }]
+  };
+  const RESUMO_DOR_LICITACAO = {
+    titulo: 'OBRAS RODOVIÁRIAS EM LICITAÇÃO', valores: false,
+    grupos: [{ titulo: 'LICITAÇÃO TESOURO', secoes: ['TESOURO'], cor: COR_VERDE }, { titulo: 'LICITAÇÃO FUNDEINFRA', secoes: ['FUNDEINFRA'], cor: COR_AZUL_ESCURO }],
+    quadros: [{ titulo: 'OBRAS RODOVIÁRIAS EM LICITAÇÃO (TESOURO)', grupos: ['LICITAÇÃO TESOURO'], colunas: ['contrato'] },
+      { titulo: 'OBRAS RODOVIÁRIAS EM LICITAÇÃO (FUNDEINFRA)', grupos: ['LICITAÇÃO FUNDEINFRA'], colunas: ['contrato'] }]
+  };
   const CONFIG_ORIGEM = {
     DOR: {
       titulo: 'OBRAS RODOVIÁRIAS',
       fase: { titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       capitulos: [
-        { titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO', filtro: o => o.etapa === 'Obra', secoes: [
-          { titulo: 'TESOURO', filtro: TESOURO },
-          { titulo: 'TARE', filtro: fonte(/^tare$/i) },
-          { titulo: 'FUNDEINFRA', filtro: fonte(/^fundeinfra$/i) },
-          { titulo: 'IFAG', filtro: fonte(/associativo/i) }
+        { titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO', filtro: o => o.etapa === 'Obra', resumo: RESUMO_DOR_ANDAMENTO, secoes: [
+          { titulo: 'TESOURO', filtro: TESOURO, colunas: COLS_DOR_OBRA },
+          { titulo: 'TARE', filtro: fonte(/^tare$/i), colunas: COLS_DOR_OBRA },
+          { titulo: 'FUNDEINFRA', filtro: fonte(/^fundeinfra$/i), colunas: COLS_DOR_OBRA_PROPOSTA },
+          { titulo: 'IFAG', filtro: fonte(/associativo/i), colunas: COLS_DOR_OBRA_PROPOSTA }
         ] },
-        { titulo: 'LICITAÇÃO DE OBRAS RODOVIÁRIAS', planilha: 'LICITAÇÕES DE OBRAS RODOVIÁRIAS EM ANDAMENTO', filtro: o => o.etapa === 'Licitação', secoes: [
-          { titulo: 'TESOURO', filtro: TESOURO },
-          { titulo: 'FUNDEINFRA', filtro: fonte(/fundeinfra/i) }
+        { titulo: 'LICITAÇÃO DE OBRAS RODOVIÁRIAS', planilha: 'LICITAÇÕES DE OBRAS RODOVIÁRIAS EM ANDAMENTO', filtro: o => o.etapa === 'Licitação', resumo: RESUMO_DOR_LICITACAO, secoes: [
+          { titulo: 'TESOURO', filtro: TESOURO, colunas: ['proposta', 'ext_contrato_km', 'valor_contrato', 'fonte', 'conclusao'] },
+          { titulo: 'FUNDEINFRA', filtro: fonte(/fundeinfra/i), colunas: ['proposta', 'ext_contrato_km', 'valor_aprovado', 'valor_contrato', 'fonte', 'conclusao'] }
         ] }
       ]
     },
@@ -115,16 +137,16 @@
   const FONTES = ['Tesouro', 'Fundeinfra', 'Associativo-Fundeinfra', 'Convênio', 'TARE', 'Doação'];
 
   // Cores por intervencao: destaque no mapa (contorno + miolo, como os tipos da jurisdicao) e fundo da linha na planilha
-  // (as cores dos cadernos da GOINFRA). A primeira regra que casa vale. Rotulo = item da legenda das obras lineares
+  // (as cores dos cadernos da GOINFRA; fundos de 07/12/2026 = Caderno de Obras Rodoviárias de 26/11/2026). A primeira regra que casa vale. Rotulo = item da legenda das obras lineares
   // (null: tipo que so aparece como ponto).
   const ESTILOS = [
-    [/bueiro|oac/i, { contorno: '#c7f0ff', miolo: '#0891b2', fundo: '#dcefff' }, null],
-    [/duplica|capacidade/i, { contorno: '#9fe2ff', miolo: '#0a6cff', fundo: '#d9e8ff' }, 'Duplicação'],
+    [/bueiro|oac/i, { contorno: '#c7f0ff', miolo: '#0891b2', fundo: '#caedfb' }, null],
+    [/duplica|capacidade/i, { contorno: '#9fe2ff', miolo: '#0a6cff', fundo: '#caedfb' }, 'Duplicação'],
     // Terceira Faixa (27/11/2026): azul esverdeado escuro, a mesma cor do mapa (js/mapa.js, estiloDor)
     [/terceira\s*faixa/i, { contorno: '#9fd8d6', miolo: '#0e5f6b', fundo: '#d4ecea' }, 'Terceira Faixa'],
-    [/ponte|oae|viaduto|passarela|passagem/i, { contorno: '#ffe0b3', miolo: '#b45309', fundo: '#ead4c0' }, null],
-    [/paviment|implanta/i, { contorno: '#ffd1f5', miolo: '#c2189b', fundo: '#fae9fc' }, 'Pavimentação'],
-    [/restaura|recupera|cbuq|micro/i, { contorno: '#b9ff9f', miolo: '#17b81a', fundo: '#e6f8db' }, 'Restauração'],
+    [/ponte|oae|viaduto|passarela|passagem/i, { contorno: '#ffe0b3', miolo: '#b45309', fundo: '#caedfb' }, null],
+    [/paviment|implanta/i, { contorno: '#ffd1f5', miolo: '#c2189b', fundo: '#fbe9fd' }, 'Pavimentação'],
+    [/restaura|recupera|cbuq|micro/i, { contorno: '#b9ff9f', miolo: '#17b81a', fundo: '#e6f9db' }, 'Restauração'],
     [/prad/i, { contorno: '#d9f99d', miolo: '#4d7c0f', fundo: '#b6d6a8' }, 'PRAD'],
     [/sinaliza/i, { contorno: '#ede9fe', miolo: '#7c3aed', fundo: '#ede9fe' }, 'Sinalização']
   ];
@@ -133,6 +155,16 @@
     const e = ESTILOS.find(x => x[0].test(o.intervencao || ''));
     return e ? e[1] : ESTILO_PADRAO;
   }
+  // Obra em licitação no mapa da prancha (07/12/2026, como no Caderno de Obras Rodoviárias de 26/11/2026): a cor do tipo
+  // em tom claro. Licitação = as mesmas etapas que o mapa do site desenha como licitação (ehEtapaLicitacao em mapa.js).
+  const emLicitacao = o => /licita|publicado|homologado|termo aditivo/i.test(o.etapa || '');
+  const TIPOS_LICITACAO = ['Duplicação', 'Pavimentação', 'Restauração'];   // itens "Licitação - X" na legenda (os do PDF)
+  function clarear(hex, f) {
+    const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * f));
+    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  const estiloLicitacao = e => ({ contorno: clarear(e.contorno, 0.35), miolo: clarear(e.miolo, 0.5), fundo: e.fundo });
+  const estiloMapaObra = o => emLicitacao(o) ? estiloLicitacao(estiloObra(o)) : estiloObra(o);
 
   // Icones das obras pontuais (img/obras/icones), pela intervencao; a primeira regra que casa vale.
   // Obra pontual sem icone fica com a bolinha nas cores padrao ("Outras" na legenda).
@@ -245,8 +277,10 @@
   // ---------- Estrutura: origem > capitulo > secao > obras ----------
   // Ordem do tipo de intervenção (pedido do usuário, 30/11/2026), em toda seção de toda origem: Duplicação, Terceira Faixa,
   // Pavimentação, Implantação, OAE (ponte, viaduto, passarela), Restauração, OAC; as demais em ordem alfabética; sem intervenção no fim.
-  const ORDEM_INTERVENCAO = [/duplica|capacidade/i, /terceira\s*faixa/i, /paviment/i, /implanta/i,
-    /oae|ponte|viaduto|passarela|passagem/i, /restaura|recupera|cbuq|micro/i, /bueiro|oac/i];
+  // Ordem (07/12/2026) = a das cores no Caderno de Obras Rodoviárias de 26/11/2026: azuis (OAC, Duplicação, OAE),
+  // lilás (Pavimentação/Implantação), verde (Restauração); Terceira Faixa junto da Duplicação; demais no fim.
+  const ORDEM_INTERVENCAO = [/bueiro|oac/i, /duplica|capacidade/i, /terceira\s*faixa/i, /oae|ponte|viaduto|passarela|passagem/i,
+    /paviment/i, /implanta/i, /restaura|recupera|cbuq|micro/i];
   function grupoIntervencao(o) {
     const t = String(o.intervencao || '').trim();
     if (!t) return ORDEM_INTERVENCAO.length + 1;
@@ -301,10 +335,10 @@
       c.secoes.forEach(function(s) {
         const itens = semSecao.filter(s.filtro);
         semSecao = semSecao.filter(o => itens.indexOf(o) < 0);
-        if (itens.length) secoes.push({ titulo: s.titulo, itens: itens });
+        if (itens.length) secoes.push({ titulo: s.titulo, itens: itens, colunas: s.colunas });
       });
       if (semSecao.length) secoes.push({ titulo: 'OUTRAS', itens: semSecao });
-      if (secoes.length) caps.push({ titulo: c.titulo, planilha: c.planilha || c.titulo, secoes: secoes });
+      if (secoes.length) caps.push({ titulo: c.titulo, planilha: c.planilha || c.titulo, secoes: secoes, resumo: c.resumo });
     });
     porEtapa(resto).forEach(c => { c.titulo = 'OUTRAS: ' + c.titulo; c.planilha = c.titulo; caps.push(c); });
     return caps;
@@ -378,8 +412,8 @@
   // ---------- Planilha ----------
   // Colunas de cada planilha (secao): as opcionais so entram se alguma obra DAQUELA planilha tem valor
   // (30/11/2026; antes valia a origem inteira e sobravam colunas so com "-").
-  function colunasPlanilha(org, itens) {
-    const tem = campo => itens.some(o => !vazio(o[campo]));
+  function colunasPlanilha(org, itens, fixas) {
+    const tem = campo => fixas ? fixas.indexOf(campo) >= 0 : itens.some(o => !vazio(o[campo]));
     const cfg = org.cfg;
     const cols = [{ t: 'ITEM', v: o => num(o), w: 3.6 }];
     if (tem('proposta')) cols.push({ t: 'PROPOSTA', v: o => o.proposta, w: 6 });
@@ -431,7 +465,8 @@
     });
     // Linha de total: nº de obras, soma da extensão e dos valores (projeto, aprovado, contrato; 30/11/2026).
     const soma = campo => itens.reduce((s, o) => s + (Number(o[campo]) || 0), 0);
-    const totalDe = c => c.ext ? fmtKmTabela(soma('ext_contrato_km')) : c.soma ? fmtReais(soma(c.soma)) : null;
+    // Coluna fixa sem nenhum valor (07/12/2026, ex.: valor aprovado do Tesouro): total "-", não "R$ 0,00".
+    const totalDe = c => c.ext ? fmtKmTabela(soma('ext_contrato_km')) : c.soma ? (itens.some(o => !vazio(o[c.soma])) ? fmtReais(soma(c.soma)) : '-') : null;
     const tr = document.createElement('tr');
     tr.className = 'total';
     const rotulo = 'TOTAL · ' + itens.length + (itens.length === 1 ? ' OBRA' : ' OBRAS');
@@ -455,9 +490,58 @@
   const CORES_CAB = ['#1e9639', '#5b9bd5', '#1f4e79', '#bf8f00', '#c55a11', '#7030a0'];
   const somaKm = itens => itens.reduce((s, o) => s + (Number(o.ext_contrato_km) || 0), 0);
 
+  const NOVA_FOLHA = '<!--nova-folha-->';
+  // Resumo no modelo do caderno da GOINFRA de 26/11/2026 (capítulo com "resumo": ver RESUMO_DOR_ANDAMENTO).
+  function blocosResumoGrupos(c) {
+    const r = c.resumo;
+    const somaV = (itens, campo) => itens.reduce((s, o) => s + (Number(o[campo]) || 0), 0);
+    const usadas = new Set(r.grupos.flatMap(g => g.secoes));
+    // Grupos com obras; seção que não está em nenhum grupo (ex.: OUTRAS) vira um grupo próprio, nada fica de fora.
+    const grupos = r.grupos.map(g => ({ titulo: g.titulo, cor: g.cor, itens: c.secoes.filter(s => g.secoes.indexOf(s.titulo) >= 0).flatMap(s => s.itens) }))
+      .concat(c.secoes.filter(s => !usadas.has(s.titulo)).map(s => ({ titulo: s.titulo || 'OUTRAS', cor: '#7f7f7f', itens: s.itens })))
+      .filter(g => g.itens.length);
+    if (!grupos.length) return [];
+    const todos = grupos.flatMap(g => g.itens);
+    const thGrupo = g => '<th style="background:' + g.cor + ';color:#fff">' + esc(g.titulo) + '</th>';
+    const linha = (rot, f, fmt) => '<tr><th>' + rot + '</th>' + grupos.map(g => '<td>' + fmt(f(g.itens)) + '</td>').join('') +
+      '<td class="ob-resumo-total">' + fmt(f(todos)) + '</td></tr>';
+    // NOVA_FOLHA na frente: cada capítulo começa numa folha nova do resumo, como no PDF (andamento; licitação).
+    const blocos = [NOVA_FOLHA + '<h3 class="ob-titulo-tabela">' + esc(r.titulo) + '</h3>' +
+      '<table class="ob-tabela ob-resumo"><thead><tr><th class="ob-cab-vazio"></th>' + grupos.map(thGrupo).join('') +
+      '<th class="ob-cab-cinza">TOTAL</th></tr></thead><tbody>' +
+      linha('QUANTIDADE', i => i.length, String) +
+      linha('EXTENSÃO (km)', somaKm, fmtKmTabela) +
+      (r.valores ? linha('VALOR APROVADO (FUNDEINFRA)', i => somaV(i, 'valor_aprovado'), fmtReais) +
+        linha('VALOR TOTAL CONTRATADO', i => somaV(i, 'valor_contrato'), fmtReais) : '') +
+      '</tbody></table>'];
+    // Quadros por intervenção (na ordem das cores das planilhas); grupo fora dos quadros (ex.: OUTRAS) ganha o seu.
+    const nosQuadros = new Set(r.quadros.flatMap(q => q.grupos));
+    const quadros = r.quadros.concat(grupos.filter(g => !nosQuadros.has(g.titulo)).map(g => ({ titulo: r.titulo + ' (' + g.titulo + ')', grupos: [g.titulo], colunas: ['contrato'] })));
+    quadros.forEach(function(q) {
+      const gs = grupos.filter(g => q.grupos.indexOf(g.titulo) >= 0);
+      const itens = gs.flatMap(g => g.itens);
+      if (!itens.length) return;
+      const ivs = Array.from(new Set(itens.map(o => o.intervencao || '-')))
+        .sort((a, z) => (grupoIntervencao({ intervencao: a === '-' ? '' : a }) - grupoIntervencao({ intervencao: z === '-' ? '' : z })) || cmp(a, z));
+      const cols = [{ t: 'EXTENSÃO (km)', f: i => fmtKmTabela(somaKm(i)) }]
+        .concat(q.colunas.indexOf('aprovado') >= 0 ? [{ t: 'VALOR APROVADO (FUNDEINFRA)', f: i => fmtReais(somaV(i, 'valor_aprovado')) }] : [])
+        .concat(q.colunas.indexOf('contrato') >= 0 ? [{ t: 'VALOR TOTAL', f: i => fmtReais(somaV(i, 'valor_contrato')) }] : []);
+      const tr = (rot, sub, classe) => '<tr' + (classe ? ' class="' + classe + '"' : '') + '><th>' + rot + '</th>' +
+        gs.map(g => { const n = g.itens.filter(sub).length; return '<td>' + (n || '-') + '</td>'; }).join('') +
+        cols.map(col => '<td>' + esc(col.f(itens.filter(sub))) + '</td>').join('') + '</tr>';
+      blocos.push('<h3 class="ob-titulo-tabela">' + esc(q.titulo) + '</h3>' +
+        '<table class="ob-tabela ob-resumo"><thead><tr><th class="ob-cab-cinza">INTERVENÇÃO</th>' + gs.map(thGrupo).join('') +
+        cols.map(col => '<th class="ob-cab-cinza">' + col.t + '</th>').join('') + '</tr></thead><tbody>' +
+        ivs.map(iv => tr(esc(iv.toUpperCase()), o => (o.intervencao || '-') === iv)).join('') +
+        tr('TOTAL', () => true, 'total') + '</tbody></table>');
+    });
+    return blocos;
+  }
+
   function blocosResumo(org) {
     const blocos = [];
     org.capitulos.forEach(function(c) {
+      if (c.resumo) { blocos.push.apply(blocos, blocosResumoGrupos(c)); return; }
       const secs = c.secoes;
       const cab = (primeira) => '<tr><th class="ob-cab-cinza">' + primeira + '</th>' +
         secs.map((s, i) => '<th style="background:' + CORES_CAB[i % CORES_CAB.length] + ';color:#fff">' + esc(s.titulo || 'OBRAS') + '</th>').join('');
@@ -492,6 +576,7 @@
     };
     nova();
     blocosResumo(org).forEach(function(html) {
+      if (html.indexOf(NOVA_FOLHA) === 0) { html = html.slice(NOVA_FOLHA.length); if (corpo.children.length) nova(); }
       const div = document.createElement('div');
       div.className = 'ob-bloco';
       div.innerHTML = html;
@@ -508,12 +593,30 @@
     const linhaLeg = CadernoMapa.linhaLeg;
     const amostraIcone = url => '<img class="leg-icone" src="' + url + '" alt="">';
     const lineares = ESTILOS.filter(e => e[2]).map(e => linhaLeg(CadernoMapa.amostraDestaque(e[1], false), e[2]))
-      .concat(linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, false), 'Outras'));
+      .concat(linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, false), 'Outras'))
+      .concat(ESTILOS.filter(e => TIPOS_LICITACAO.indexOf(e[2]) >= 0)
+        .map(e => linhaLeg(CadernoMapa.amostraDestaque(estiloLicitacao(e[1]), false), 'Licitação - ' + e[2])));
     const pontuais = ICONES.slice().sort((a, z) => a[2].localeCompare(z[2], 'pt-BR')).map(i => linhaLeg(amostraIcone(urlIcone(i[1])), i[2]))
       .concat(linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, true), 'Outras'));
     return CadernoMapa.legendaBase() +
       '<div class="leg-obras"><div class="cab">OBRAS LINEARES</div>' + lineares.join('') + '</div>' +
       '<div class="leg-obras"><div class="cab">OBRAS PONTUAIS</div>' + pontuais.join('') + '</div>';
+  }
+
+  // Rodapé da prancha das obras da DOR (07/12/2026), com as colunas do Caderno de Obras Rodoviárias de 26/11/2026.
+  // Vale também para as obras da DOR nos cadernos FUNDEINFRA/TARE (origem_real). Larguras em % (peso de cada coluna).
+  function rodapeDor(tabela, o) {
+    const v = x => vazio(x) ? '-' : x;
+    const cols = [['ID', 3, num(o)], ['PROPOSTA', 6.5, v(o.proposta)], ['FASE', 6.5, v(CONFIG_ORIGEM.DOR.fase.valor(o))],
+      ['RODOVIA', 7, v(o.rodovia)], ['INTERVENÇÃO', 8.5, v(o.intervencao)], ['DESCRIÇÃO', 18.5, v(o.descricao)],
+      ['EXTENSÃO (Km)', 6, v(fmtKm(o.ext_contrato_km))], ['STATUS', 8, v(o.status)], ['VALOR APROVADO', 11, fmtReais(o.valor_aprovado)],
+      ['VALOR TOTAL', 11, fmtReais(o.valor_contrato)], ['FONTE', 7.5, v(o.fonte)], ['PROCESSO', 11, v(o.sei)], ['CONTRATO', 8, v(o.contrato)]];
+    const soma = cols.reduce((s, c) => s + c[1], 0);
+    tabela.classList.remove('com-valor');
+    tabela.classList.add('rodape-dor');
+    tabela.innerHTML = '<colgroup>' + cols.map(c => '<col style="width:' + (100 * c[1] / soma).toFixed(2) + '%">').join('') + '</colgroup>' +
+      '<thead><tr>' + cols.map(c => '<th>' + esc(c[0]) + '</th>').join('') + '</tr></thead>' +
+      '<tbody><tr>' + cols.map(c => '<td>' + esc(c[2]) + '</td>').join('') + '</tr></tbody>';
   }
 
   function montarPrancha(o, base, numero, folhaExistente) {
@@ -534,13 +637,14 @@
     q('.tabela-rodape tbody tr').innerHTML = [num(o), o.rodovia, o.intervencao, o.descricao, fmtKm(o.ext_contrato_km), o.status]
       .concat(comValor ? [fmtReais(o.valor_projeto)] : [], [o.fonte, o.sei, o.contrato])
       .map(v => '<td>' + esc(v) + '</td>').join('');
+    if (o.origem === 'DOR' || o.origem_real === 'DOR') rodapeDor(q('.tabela-rodape'), o);
     CadernoMapa.caberTabela(q('.tabela-rodape'), folha);
     q('.numero-pagina').textContent = numero == null ? '' : numero;
 
     const geos = geometriaObra(o);
     const icone = iconeObra(o, geos);
     const p = CadernoMapa.montarMapa(folha, base, {
-      geometria: geos, icone: icone, estilo: soPontos(geos) && !icone ? ESTILO_PADRAO : estiloObra(o),
+      geometria: geos, icone: icone, estilo: soPontos(geos) && !icone ? ESTILO_PADRAO : estiloMapaObra(o),
       // Obra curta (ponte, bueiro) aparece com o entorno, sem aproximar demais.
       zoomMax: soPontos(geos) ? 13 : 14
     });
@@ -654,7 +758,7 @@
           if (!tem('planilhas') && !tem('pranchas')) return;
           const fTit = marcar(montarTituloSecao(is === 0 ? nc + ' ' + c.titulo : null, s.titulo ? ns + ' ' + s.titulo : null), is === 0 ? lCap : null);
           if (lSec) folhasNumeradas[folhasNumeradas.length - 1].linha2 = lSec;
-          if (tem('planilhas')) montarPlanilha(c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens)).forEach(f => marcar(f));
+          if (tem('planilhas')) montarPlanilha(c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens, s.colunas)).forEach(f => marcar(f));
           if (tem('pranchas')) {
             s.itens.filter(temDesenho).forEach(function(o) {
               const vaga = novaFolha('prancha prancha-pendente');

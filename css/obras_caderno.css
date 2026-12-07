@@ -21,6 +21,13 @@
 .tabela-rodape.com-valor col.c-sta { width: 26mm; }
 .tabela-rodape th { font-size: 6.6pt; }
 .tabela-rodape td:nth-child(1), .tabela-rodape td:nth-child(5), .tabela-rodape td:nth-child(8) { white-space: nowrap; }
+/* Rodapé das obras da DOR (07/12/2026, 13 colunas como no caderno da GOINFRA de 26/11/2026): títulos quebram a linha;
+   ID, extensão, valores e processo não quebram */
+.tabela-rodape.rodape-dor th { white-space: normal; font-size: 5.5pt; line-height: 1.1; padding: 0.6mm 0.4mm; }
+.tabela-rodape.rodape-dor td { padding: 0.8mm 0.6mm; font-size: 6.2pt; }
+.tabela-rodape.rodape-dor td:nth-child(n) { white-space: normal; }
+.tabela-rodape.rodape-dor td:nth-child(1), .tabela-rodape.rodape-dor td:nth-child(7), .tabela-rodape.rodape-dor td:nth-child(9),
+.tabela-rodape.rodape-dor td:nth-child(10), .tabela-rodape.rodape-dor td:nth-child(12) { white-space: nowrap; }
 
 /* ---------- Paginas de texto ---------- */
 .ob-capa, .ob-divisoria, .ob-secao, .ob-conteudo { font-family: Cambria, Caladea, Georgia, serif; }
@@ -68,7 +75,7 @@
   line-height: 1.2; overflow-wrap: anywhere;
 }
 .ob-tabela td.esq { text-align: center; }
-.ob-tabela tr.total td, .ob-tabela tr.total th { background: #ededed; font-weight: 700; padding: 1.4mm 0.7mm; }
+.ob-tabela tr.total td, .ob-tabela tr.total th { background: #d9d9d9; font-weight: 700; padding: 1.4mm 0.7mm; }
 
 /* Resumo */
 .ob-bloco { margin-bottom: 5mm; break-inside: avoid; }
@@ -76,6 +83,9 @@
 .ob-resumo th, .ob-resumo td { padding: 1mm 1.2mm; }
 .ob-resumo thead th.ob-cab-cinza, .ob-resumo tbody th { background: #d9d9d9; color: #000; }
 .ob-resumo tbody th { text-align: center; font-weight: 700; width: 24%; }
+/* Resumo no modelo do caderno da GOINFRA de 26/11/2026: canto vazio e coluna TOTAL em cinza e negrito */
+.ob-resumo thead th.ob-cab-vazio { background: #fff; border-color: #d9d9d9; }
+.ob-resumo td.ob-resumo-total { background: #d9d9d9; font-weight: 700; }
 
 /* Indice: duas colunas, como no caderno da jurisdicao */
 .ob-indice .indice-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14mm; }
