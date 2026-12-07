@@ -353,7 +353,7 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-07.03';
+  var VERSAO_SITE = '2026-12-07.04';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
@@ -365,12 +365,13 @@ var Acesso = (function() {
       'Planilhas da DOR com as colunas do caderno da GOINFRA, sempre presentes (vazias saem com "-"); obras das fontes "Tesouro / Convênio Exército" e "Tesouro / Funproduzir" agora na seção Tesouro (iam para Outras).',
       'Todos os cadernos: obras na ordem e nas cores das linhas do caderno da GOINFRA (OAC em cinza, Duplicação em azul-claro, OAE em cinza, Pavimentação em lilás, Restauração em verde).',
       'Abertura do caderno como no da GOINFRA: depois da capa, a ficha (referência do caderno e tabela de revisões, que podem ser corrigidas na página antes de imprimir) e a página das autoridades (governo e diretorias); com uma origem só, o índice vem depois da divisória.',
+      'Separatriz para impressão frente e verso: divisória e títulos de seção caem sempre em número ímpar, formando par com a folha seguinte; quando cairiam em número par, entra antes uma folha só com a arte da divisória (como as folhas 8 e 72 do caderno de 26/11).',
       'Mapa de cada obra da DOR: tabela de baixo com ID, Proposta, Fase, Rodovia, Intervenção, Descrição, Extensão, Status, Valor aprovado, Valor total, Fonte, Processo e Contrato. Em todos os cadernos, obras em licitação aparecem em tom claro, com itens próprios na legenda.'
     ], [
       'O caderno de obras da DOR ficou igual ao caderno oficial da GOINFRA: mesmo resumo, mesmas colunas, mesmas cores e mesma ordem das obras.',
       'No mapa de cada obra, a tabela de baixo agora mostra também proposta, fase e valores.',
       'Obras em licitação aparecem no mapa do caderno com cor mais clara.',
-      'O caderno ganhou as páginas de abertura do caderno oficial: ficha com as revisões e a página das autoridades.'
+      'O caderno ganhou as páginas de abertura do caderno oficial: ficha com as revisões e a página das autoridades. Para imprimir frente e verso, entram folhas de separação para cada seção começar num par de páginas.'
     ]],
     ['3.34', '04/12/2026', [
       'Legenda do PGE (GME, GMK, PGE1, GPP, PGE3 e PGE4) pela FASE: cada origem lista as fases que tem (Projeto em planejamento, Projeto em licitação, Projeto em execução, Projeto concluído, Obra não iniciada, Obra em licitação, Obra em execução, Obra concluída, Integrada em licitação, Integrada contratada), com o número de obras e a placa usada no mapa. Clicar numa fase mostra só as obras dela. As placas no mapa não mudaram.',

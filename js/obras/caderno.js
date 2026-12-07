@@ -822,6 +822,19 @@
 
     // Numeracao impressa: a capa nao conta (como no caderno da jurisdicao).
     const desconto = tem('capa') ? 1 : 0;
+
+    // Separatriz (07/12/2026, como no PDF da GOINFRA de 26/11): divisória e título de seção caem sempre em
+    // número ímpar, para formar par com a folha seguinte na impressão frente e verso. Quando cairiam em
+    // número par, entra antes uma folha só com a arte da divisória (sem título), numerada.
+    Array.from($('paginas').children).forEach(function(f) {
+      if (!f.matches('.ob-secao, .ob-divisoria:not(.ob-separatriz)')) return;
+      const pagina = Array.prototype.indexOf.call($('paginas').children, f) + 1 - desconto;
+      if (pagina % 2 === 1) return;
+      const sep = novaFolha('ob-divisoria ob-separatriz');
+      sep.innerHTML = rodapeNumero('claro');
+      $('paginas').insertBefore(sep, f);
+      marcar(sep);
+    });
     const todas = Array.from($('paginas').children);
     folhasNumeradas.forEach(function(x) {
       const pagina = todas.indexOf(x.folha) + 1 - desconto;
