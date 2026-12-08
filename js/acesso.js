@@ -353,13 +353,18 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-08.01';
+  var VERSAO_SITE = '2026-12-08.02';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.36', '08/12/2026', [
+      'Cadernos: a fase passa a valer por cor da linha. Tipos seguidos da mesma cor (OAE e OAC em cinza; Pavimentação e Implantação em lilás) formam um bloco só: dentro dele vêm primeiro as obras e no fim as integradas (ex.: OAE Obra, OAC Obra e por último a OAE Integrada). A ordem das cores não muda.'
+    ], [
+      'No caderno de obras, as obras integradas ficam no fim de cada bloco de cor (por exemplo, a OAE integrada depois das OAC).'
+    ]],
     ['3.35', '07/12/2026', [
       'Caderno de obras da DOR no modelo do Caderno de Obras Rodoviárias da GOINFRA de 26/11/2026: resumo com GOINFRA, TARE e FUNDEINFRA/IFAG (quantidade, extensão, valor aprovado e valor contratado) e quadros por intervenção com os valores; licitação numa folha própria.',
       'Planilhas da DOR com as colunas do caderno da GOINFRA, sempre presentes (vazias saem com "-"); obras das fontes "Tesouro / Convênio Exército" e "Tesouro / Funproduzir" agora na seção Tesouro (iam para Outras).',

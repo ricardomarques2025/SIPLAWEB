@@ -292,6 +292,9 @@
   // Fase dentro do tipo de intervenção (08/12/2026): primeiro Obra, depois Integrada. Mas a fase continua de um tipo para
   // o seguinte: se o tipo anterior terminou em Integrada, o próximo começa pelas Integradas (ex.: ITEM 7 Duplicação
   // Integrada, ITEM 8 Pavimentação Integrada e só depois Pavimentação Obra).
+  // Bloco = cor da linha (08/12/2026, 2º ajuste): tipos seguidos com a mesma cor de fundo formam um bloco só (OAE + OAC em
+  // cinza; Pavimentação + Implantação em lilás). Dentro do bloco a fase manda antes do tipo: OAE Obra, OAC Obra e só no
+  // fim a OAE Integrada — a ordem das cores não muda.
   const ORDEM_FASE = ['obra', 'integrada'];
   const chaveFase = (cfg, o) => String(cfg && cfg.fase ? cfg.fase.valor(o) || '' : '').trim().toLowerCase();
   function rankFase(f) {
@@ -304,9 +307,9 @@
     const saida = [];
     let anterior = null;
     for (let i = 0; i < itens.length;) {
-      const g = grupoIntervencao(itens[i]);
+      const g = estiloObra(itens[i]).fundo;
       let j = i;
-      while (j < itens.length && grupoIntervencao(itens[j]) === g) j++;
+      while (j < itens.length && estiloObra(itens[j]).fundo === g) j++;
       const doGrupo = itens.slice(i, j);
       // Fases do grupo na ordem normal (a ordenação já pôs Obra antes de Integrada); a que fechou o grupo anterior vai na frente.
       const fases = [];
