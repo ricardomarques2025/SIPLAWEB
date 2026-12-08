@@ -91,6 +91,10 @@
       titulo: 'FUNDEINFRA',
       tituloAprovado: 'VALOR APROVADO C. G.',   // 02/12/2026, pedido do usuário (como na tabela FUNDEINFRA)
       resumoSituacao: true,   // resumo por situação: concluídas, contratadas, licitação (08/12/2026, blocosResumoSituacao)
+      // Como no Caderno Fundeinfra da DPL de 08/12/2026: STATUS = Status Fundeinfra (sem ele, o status comum) e os projetos
+      // da DPJ com valor aprovado e do contrato nas planilhas (nos outros cadernos a DPJ segue sem esses valores).
+      status: { titulo: 'STATUS', valor: o => o.status_fundeinfra || o.status },
+      valoresDpj: true,
       fase:{ titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       // Capítulos e tabelas pelo campo Status Fundeinfra (08/12/2026, como no Caderno Fundeinfra de 08/12/2026 da DPL),
@@ -232,7 +236,7 @@
       const doFiltro = await lerPaginas(() => sb.from('obras').select(COLUNAS).in('origem', F.origens).in('fonte', F.fontes));
       // DPJ sem aprovado/contrato nas planilhas; o resumo por situação (08/12/2026) soma os valores reais (_aprovado/_contrato).
       linhas = linhas.concat(doFiltro.map(o => Object.assign({}, o, { origem: filtro, origem_real: o.origem, _aprovado: o.valor_aprovado, _contrato: o.valor_contrato },
-        o.origem === 'DPJ' ? { valor_aprovado: null, valor_contrato: null } : {})));
+        o.origem === 'DPJ' && !(CONFIG_ORIGEM[filtro] || {}).valoresDpj ? { valor_aprovado: null, valor_contrato: null } : {})));
     }
     // Origem que mostra também obras de outra (DPL: DPJ Fundeinfra em licitação, 02/12/2026): cópias com a origem do
     // caderno, como nos filtros (sem valor aprovado e do contrato, como no caderno da DPJ).
@@ -501,7 +505,7 @@
     cols.push({ t: cfg.trecho || 'DESCRIÇÃO', v: o => o.descricao, w: 26, classe: 'esq' });
     if (!CONFIG_ORIGEM[org.codigo] && tem('municipio')) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 11 });
     if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true });
-    cols.push({ t: 'STATUS', v: o => o.status, w: 9 });
+    cols.push(cfg.status ? { t: cfg.status.titulo, v: cfg.status.valor, w: 10 } : { t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
     if (tem('valor_projeto')) cols.push({ t: 'VALOR PLANEJADO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
     if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: cfg.tituloAprovado || 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
