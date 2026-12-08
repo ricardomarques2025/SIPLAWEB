@@ -278,25 +278,56 @@
   // ---------- Estrutura: origem > capitulo > secao > obras ----------
   // Ordem do tipo de intervenção (pedido do usuário, 30/11/2026), em toda seção de toda origem: Duplicação, Terceira Faixa,
   // Pavimentação, Implantação, OAE (ponte, viaduto, passarela), Restauração, OAC; as demais em ordem alfabética; sem intervenção no fim.
-  // Ordem (07/12/2026) = a do Caderno de Obras Rodoviárias de 26/11/2026: OAC (cinza), Duplicação (azul-claro), OAE (cinza),
-  // Pavimentação/Implantação (lilás), Restauração (verde); Terceira Faixa junto da Duplicação; demais no fim.
-  const ORDEM_INTERVENCAO = [/bueiro|oac/i, /duplica|capacidade/i, /terceira\s*faixa/i, /oae|ponte|viaduto|passarela|passagem/i,
-    /paviment/i, /implanta/i, /restaura|recupera|cbuq|micro/i];
+  // Ordem (08/12/2026, ajuste pedido sobre o caderno da DOR e do FUNDEINFRA): Duplicação, Pavimentação, Restauração, OAE e OAC
+  // (OAE e OAC no fim); Terceira Faixa junto da Duplicação e Implantação junto da Pavimentação; demais no fim.
+  // (Antes, 07/12: OAC, Duplicação, Terceira Faixa, OAE, Pavimentação, Implantação, Restauração, pelas cores do PDF de 26/11.)
+  const ORDEM_INTERVENCAO = [/duplica|capacidade/i, /terceira\s*faixa/i, /paviment/i, /implanta/i, /restaura|recupera|cbuq|micro/i,
+    /oae|ponte|viaduto|passarela|passagem/i, /bueiro|oac/i];
   function grupoIntervencao(o) {
     const t = String(o.intervencao || '').trim();
     if (!t) return ORDEM_INTERVENCAO.length + 1;
     const i = ORDEM_INTERVENCAO.findIndex(r => r.test(t));
     return i < 0 ? ORDEM_INTERVENCAO.length : i;
   }
-  const cmpIntervencao = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmp(a.intervencao, z.intervencao);
-  // Dentro do mesmo tipo: ordem 'municipio' (DPJ, 13/11/2026: o ID guarda o código TRC_/PNT_ do trecho): município, rodovia,
+  // Fase dentro do tipo de intervenção (08/12/2026): primeiro Obra, depois Integrada. Mas a fase continua de um tipo para
+  // o seguinte: se o tipo anterior terminou em Integrada, o próximo começa pelas Integradas (ex.: ITEM 7 Duplicação
+  // Integrada, ITEM 8 Pavimentação Integrada e só depois Pavimentação Obra).
+  const ORDEM_FASE = ['obra', 'integrada'];
+  const chaveFase = (cfg, o) => String(cfg && cfg.fase ? cfg.fase.valor(o) || '' : '').trim().toLowerCase();
+  function rankFase(f) {
+    if (!f) return ORDEM_FASE.length + 1;
+    const i = ORDEM_FASE.indexOf(f);
+    return i < 0 ? ORDEM_FASE.length : i;
+  }
+  function fasesEmSerpentina(itens, cfg) {
+    if (!cfg || !cfg.fase) return itens;
+    const saida = [];
+    let anterior = null;
+    for (let i = 0; i < itens.length;) {
+      const g = grupoIntervencao(itens[i]);
+      let j = i;
+      while (j < itens.length && grupoIntervencao(itens[j]) === g) j++;
+      const doGrupo = itens.slice(i, j);
+      // Fases do grupo na ordem normal (a ordenação já pôs Obra antes de Integrada); a que fechou o grupo anterior vai na frente.
+      const fases = [];
+      doGrupo.forEach(o => { const f = chaveFase(cfg, o); if (fases.indexOf(f) < 0) fases.push(f); });
+      if (anterior != null && fases.indexOf(anterior) > 0) { fases.splice(fases.indexOf(anterior), 1); fases.unshift(anterior); }
+      fases.forEach(f => doGrupo.forEach(o => { if (chaveFase(cfg, o) === f) saida.push(o); }));
+      anterior = chaveFase(cfg, saida[saida.length - 1]);
+      i = j;
+    }
+    return saida;
+  }
+  // Dentro do mesmo tipo e fase: ordem 'municipio' (DPJ, 13/11/2026: o ID guarda o código TRC_/PNT_ do trecho): município, rodovia,
   // trecho; senão pelo ID numérico (ordem da planilha) e depois rodovia, trecho.
   function ordenarItens(itens, cfg) {
-    if (cfg && cfg.ordem === 'municipio') return itens.slice().sort((a, z) => cmpIntervencao(a, z) || cmp(a.municipio, z.municipio) ||
-      cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo));
+    const cmpFase = (a, z) => rankFase(chaveFase(cfg, a)) - rankFase(chaveFase(cfg, z)) || cmp(chaveFase(cfg, a), chaveFase(cfg, z));
+    const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao);
+    if (cfg && cfg.ordem === 'municipio') return fasesEmSerpentina(itens.slice().sort((a, z) => cmpTipo(a, z) || cmp(a.municipio, z.municipio) ||
+      cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo)), cfg);
     const num = o => /^\d+$/.test(String(o.ref || '').trim()) ? Number(o.ref) : Infinity;
-    return itens.slice().sort((a, z) => cmpIntervencao(a, z) || (num(a) - num(z)) ||
-      cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo));
+    return fasesEmSerpentina(itens.slice().sort((a, z) => cmpTipo(a, z) || (num(a) - num(z)) ||
+      cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo)), cfg);
   }
 
   function porFonte(itens, tituloSemFonte) {
@@ -515,7 +546,7 @@
       const t = totalDe(c);
       if (t == null) { vazias++; return; }
       fecharVazias();
-      html += '<td>' + esc(t) + '</td>';
+      html += '<td class="ob-total-valor">' + esc(t) + '</td>';   // sem quebrar o valor (08/12/2026)
     });
     fecharVazias();
     tr.innerHTML = html;
@@ -690,14 +721,16 @@
   }
 
   // ---------- Indice ----------
-  // Duas colunas; nome comprido quebra a linha. As linhas enchem cada coluna ate o limite da folha (medido no
-  // navegador). Com poucas folhas a letra encolhe ate ENCOLHE_ATE; se nem assim couber, abre mais uma folha.
+  // Só os títulos (08/12/2026, modelo pedido): origem, capítulo e seção, uma coluna, pontilhado até o número da página,
+  // sobre a onda verde (antes: duas colunas com cada obra). As linhas vão até o começo da onda (LIMITE_INDICE da altura).
+  // Com poucas folhas a letra encolhe até ENCOLHE_ATE; se nem assim couber, abre mais uma folha.
   // As folhas entram antes de "antesDe" (logo depois da capa); o numero da pagina e escrito depois (l.el).
+  const LIMITE_INDICE = 0.5;
   const ENCOLHE_ATE = 0.6;
   function linhaIndice(l) {
     const d = document.createElement('div');
     d.className = 'indice-linha nivel-' + l.nivel;
-    d.innerHTML = (l.num != null ? '<span class="id">' + l.num + '</span>' : '') + '<span class="nome">' + esc(l.texto) + '</span><span class="pag"></span>';
+    d.innerHTML = (l.num != null ? '<span class="id">' + l.num + '</span>' : '') + '<span class="nome">' + esc(l.texto) + '</span><span class="pontos"></span><span class="pag"></span>';
     l.el = d.querySelector('.pag');
     return d;
   }
@@ -709,9 +742,11 @@
       $('paginas').insertBefore(f, antesDe);
       folhas.push(f);
       f.style.setProperty('--indice-escala', escala.toFixed(2));
+      f.querySelector('.ob-numero').classList.add('claro');
       f.querySelector('.ob-corpo').innerHTML = (p === 0 ? '<h1 class="ob-h1">ÍNDICE</h1>' : '') +
-        '<div class="indice-colunas"><div class="indice-coluna"></div><div class="indice-coluna"></div></div>';
-      const limite = limiteFolha(f);
+        '<div class="indice-colunas"><div class="indice-coluna"></div></div>';
+      const caixa = f.getBoundingClientRect();
+      const limite = caixa.top + caixa.height * LIMITE_INDICE;
       f.querySelectorAll('.indice-coluna').forEach(function(col) {
         while (i < linhas.length) {
           const d = col.appendChild(linhaIndice(linhas[i]));
@@ -779,7 +814,8 @@
     doc.forEach(function(org, io) {
       const pre = varias ? (io + 1) + '.' : '';
       const lOrg = { nivel: 'origem', texto: (varias ? pre + ' ' : '') + org.titulo };
-      indice.push(lOrg);
+      // Com uma origem só, o índice vem depois da divisória dela e não repete o nome (08/12/2026).
+      if (varias) indice.push(lOrg);
       marcar(montarDivisoria(org.titulo), lOrg);
       if (!varias) aposCapa = $('paginas').children.length;
       let n = 0;
@@ -807,8 +843,8 @@
             s.itens.filter(temDesenho).forEach(function(o) {
               const vaga = novaFolha('prancha prancha-pendente');
               vaga.innerHTML = '<div class="pendente-txt">Mapa nº ' + num(o) + ' · ' + esc(o.rodovia || '') + ' · ' + esc(o.descricao || '') + '</div>';
+              // Índice só com os títulos (08/12/2026): a prancha não vira linha do índice.
               const l = { nivel: 'item', num: num(o), texto: [o.rodovia, o.descricao].filter(Boolean).join(' · ') };
-              indice.push(l);
               const item = { o: o, vaga: vaga };
               marcar(vaga, l).item = item;
               fila.push(item);
@@ -845,6 +881,8 @@
       if (el) el.textContent = pagina;
     });
     indice.forEach(function(l) { if (l.el) l.el.textContent = l.pagina || ''; });
+    // Contracapa (08/12/2026, como a última folha do caderno da GOINFRA de 26/11): arte da divisória, sem título nem número.
+    if (tem('capa')) novaFolha('ob-divisoria ob-contracapa');
 
     // Mapas: alguns ao mesmo tempo, cada um esperando as imagens de satelite.
     let feitas = 0;

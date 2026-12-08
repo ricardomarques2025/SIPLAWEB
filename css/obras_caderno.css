@@ -69,6 +69,7 @@
 @media print { [contenteditable] { outline: none; } }
 
 .ob-divisoria { background: url('../img/obras/divisoria.jpg') center / 100% 100% no-repeat; }
+/* .ob-contracapa (08/12/2026): última folha, só a arte da divisória */
 .ob-divisoria-titulo {
   position: absolute; left: 73.6%; top: 27%; transform: translateX(-50%);
   color: #fff; font-weight: 700; font-size: 18pt; line-height: 1.55; text-align: center; white-space: nowrap;
@@ -97,6 +98,7 @@
 .ob-tabela td.esq { text-align: center; }
 /* Total: branco na planilha (como no caderno da GOINFRA de 26/11/2026, onde o cinza é de OAC/OAE); cinza nos quadros do resumo */
 .ob-tabela tr.total td, .ob-tabela tr.total th { background: #fff; font-weight: 700; padding: 1.4mm 0.7mm; }
+.ob-tabela tr.total td.ob-total-valor { white-space: nowrap; font-size: 5.6pt; padding-left: 0.3mm; padding-right: 0.3mm; }   /* total sem quebrar (08/12/2026) */
 .ob-resumo tr.total td, .ob-resumo tr.total th { background: #d9d9d9; }
 
 /* Resumo */
@@ -109,16 +111,19 @@
 .ob-resumo thead th.ob-cab-vazio { background: #fff; border-color: #d9d9d9; }
 .ob-resumo td.ob-resumo-total { background: #d9d9d9; font-weight: 700; }
 
-/* Indice: duas colunas, como no caderno da jurisdicao */
-.ob-indice .indice-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14mm; }
+/* Indice (08/12/2026): só os títulos, uma coluna com pontilhado até a página, sobre a onda verde (modelo pedido) */
+.ob-indice { background: url('../img/obras/secao.jpg') center / 100% 100% no-repeat; }
+.ob-indice .ob-corpo { padding-right: 45mm; }
+.ob-indice .indice-colunas { display: block; }
 .ob-indice .indice-linha {
-  display: flex; align-items: flex-end; gap: 2mm; line-height: 1.22;
-  padding: calc(0.5mm * var(--indice-escala, 1)) 0; font-size: calc(7.6pt * var(--indice-escala, 1));
+  display: flex; align-items: baseline; gap: 1.5mm; line-height: 1.3;
+  padding: calc(1mm * var(--indice-escala, 1)) 0; font-size: calc(10pt * var(--indice-escala, 1));
 }
-.ob-indice .indice-linha .id { width: 7mm; font-weight: 700; flex: none; text-align: right; align-self: flex-start; }
-.ob-indice .indice-linha .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ob-indice .indice-linha .pag { flex: none; text-align: right; min-width: 8mm; }
-.ob-indice .nivel-origem { font-weight: 700; color: #00a863; border-bottom: 0.3mm solid #00a863; }
+.ob-indice .indice-linha .id { width: 7mm; font-weight: 700; flex: none; text-align: right; }
+.ob-indice .indice-linha .nome { flex: none; max-width: 85%; }
+.ob-indice .indice-linha .pontos { flex: 1; min-width: 4mm; border-bottom: 0.35mm dotted #000; transform: translateY(-0.8mm); }
+.ob-indice .indice-linha .pag { flex: none; text-align: right; min-width: 7mm; }
+.ob-indice .nivel-origem { font-weight: 700; color: #00a863; }
+.ob-indice .nivel-origem .pontos { border-color: #00a863; }
 .ob-indice .nivel-cap { font-weight: 700; }
-.ob-indice .nivel-sec { font-weight: 700; color: #595959; padding-left: 3mm; }
-.ob-indice .nivel-item { padding-left: 3mm; }
+.ob-indice .nivel-sec { padding-left: 6mm; }
