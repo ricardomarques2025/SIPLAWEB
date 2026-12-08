@@ -88,7 +88,7 @@
 /* Planilha */
 .ob-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.2pt; }
 .ob-tabela th {
-  background: #153c62; color: #fff; font-weight: 700; padding: 0.9mm 0.6mm; line-height: 1.15;
+  background: #153d63; color: #fff; font-weight: 700; padding: 0.9mm 0.6mm; line-height: 1.15;
   border: 0.2mm solid #000; text-align: center; vertical-align: middle;
 }
 .ob-tabela td {

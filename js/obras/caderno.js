@@ -153,7 +153,7 @@
     [/bueiro|oac/i, { contorno: '#c7f0ff', miolo: '#0891b2', fundo: '#d9d9d9' }, null],
     [/duplica|capacidade/i, { contorno: '#9fe2ff', miolo: '#0a6cff', fundo: '#caedfb' }, 'Duplicação'],
     // Terceira Faixa (27/11/2026): azul esverdeado escuro, a mesma cor do mapa (js/mapa.js, estiloDor)
-    [/terceira\s*faixa/i, { contorno: '#9fd8d6', miolo: '#0e5f6b', fundo: '#d4ecea' }, 'Terceira Faixa'],
+    [/terceira\s*faixa/i, { contorno: '#9fd8d6', miolo: '#0e5f6b', fundo: '#ffe3b9' }, 'Terceira Faixa'],   // fundo laranja-claro, como no caderno Fundeinfra da DPL (08/12/2026)
     [/ponte|oae|viaduto|passarela|passagem/i, { contorno: '#ffe0b3', miolo: '#b45309', fundo: '#d9d9d9' }, null],
     [/paviment|implanta/i, { contorno: '#ffd1f5', miolo: '#c2189b', fundo: '#fbe9fd' }, 'Pavimentação'],
     [/restaura|recupera|cbuq|micro/i, { contorno: '#b9ff9f', miolo: '#17b81a', fundo: '#e6f9db' }, 'Restauração'],
