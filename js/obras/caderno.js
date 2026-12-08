@@ -14,13 +14,15 @@
   const POR_PAGINA = 1000;     // limite de linhas por consulta da API
   const COLUNAS = ['codigo', 'origem', 'tipo', 'ref', 'proposta', 'rodovia', 'descricao', 'intervencao', 'etapa', 'status',
     'modalidade', 'fonte', 'fase', 'sei', 'contrato', 'ext_contrato_km', 'conclusao', 'municipio', 'vinculos', 'geom',
-    'valor_aprovado', 'valor_contrato', 'valor_projeto'].join(',');
+    'valor_aprovado', 'valor_contrato', 'valor_projeto', 'status_fundeinfra'].join(',');
 
   // ---------- Secoes por origem ----------
   const fonte = re => o => re.test(o.fonte || '');
   // Tesouro (07/12/2026): também as fontes compostas "Tesouro / Convênio Exército", "Tesouro / Funproduzir" (iam para OUTRAS).
   const TESOURO = fonte(/^(tesouro|convênio)\b/i);
   const modalidade = v => o => (o.modalidade || '') === v;
+  // Status Fundeinfra (campo de lista, script 035): comparação sem diferença de maiúsculas/minúsculas.
+  const statusFundeinfra = v => o => [].concat(v).some(x => String(o.status_fundeinfra || '').trim().toLowerCase() === x.toLowerCase());
   const CONCLUIDA = o => /conclu|inaugur/i.test(o.status || '');   // concluída ou inaugurada (27/11/2026)
   // Colunas da planilha fixas por seção (07/12/2026, como no Caderno de Obras Rodoviárias de 26/11/2026): entram sempre,
   // mesmo vazias ("-"); sem esta lista, as opcionais só entram se alguma obra da planilha tem valor.
@@ -91,25 +93,27 @@
       resumoSituacao: true,   // resumo por situação: concluídas, contratadas, licitação (08/12/2026, blocosResumoSituacao)
       fase:{ titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
+      // Capítulos e tabelas pelo campo Status Fundeinfra (08/12/2026, como no Caderno Fundeinfra de 08/12/2026 da DPL),
+      // na ordem da lista (12 valores, script 035). Obra sem Status Fundeinfra cai em "OUTRAS" (nada fica de fora).
+      // (Antes: capítulos por origem real e etapa — andamento DOR, licitação DOR, projetos DPJ, inauguradas, concluídas.)
       capitulos: [
-        { titulo: 'OBRAS RODOVIÁRIAS EM ANDAMENTO (DOR)', filtro: o => o.origem_real === 'DOR' && o.etapa === 'Obra' && !CONCLUIDA(o), secoes: [
-          { titulo: 'FUNDEINFRA', filtro: fonte(/^fundeinfra$/i) },
-          { titulo: 'IFAG', filtro: fonte(/associativo/i) }
+        { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS CONCLUÍDAS', planilhaPelaSecao: true, filtro: statusFundeinfra(['Obra Inaugurada', 'Obra Concluída', 'Obra Concluída Municipal']), secoes: [
+          { titulo: 'FUNDEINFRA - OBRAS INAUGURADAS', filtro: statusFundeinfra('Obra Inaugurada') },
+          { titulo: 'FUNDEINFRA - OBRAS CONCLUÍDAS', filtro: statusFundeinfra('Obra Concluída') },
+          { titulo: 'FUNDEINFRA - OBRAS CONCLUÍDAS MUNICIPAL', filtro: statusFundeinfra('Obra Concluída Municipal') }
         ] },
-        { titulo: 'LICITAÇÃO DE OBRAS RODOVIÁRIAS (DOR)', filtro: o => o.origem_real === 'DOR' && o.etapa === 'Licitação', secoes: [
-          { titulo: 'FUNDEINFRA', filtro: fonte(/fundeinfra/i) }
+        { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS EM ANDAMENTO', planilhaPelaSecao: true, filtro: statusFundeinfra(['Obras em Andamento', 'Integradas em Andamento', 'Projeto em Andamento', 'Anteprojeto em Andamento']), secoes: [
+          { titulo: 'FUNDEINFRA - OBRAS EM ANDAMENTO', filtro: statusFundeinfra('Obras em Andamento') },
+          { titulo: 'FUNDEINFRA - INTEGRADAS EM ANDAMENTO', filtro: statusFundeinfra('Integradas em Andamento') },
+          { titulo: 'FUNDEINFRA - PROJETO EM ANDAMENTO', filtro: statusFundeinfra('Projeto em Andamento') },
+          { titulo: 'FUNDEINFRA - ANTEPROJETO EM ANDAMENTO', filtro: statusFundeinfra('Anteprojeto em Andamento') }
         ] },
-        { titulo: 'PROJETOS RODOVIÁRIOS (DPJ)', filtro: o => o.origem_real === 'DPJ', secoes: [
-          { titulo: 'ETP - FUNDEINFRA', filtro: modalidade('ETP FUNDEINFRA') },
-          { titulo: 'FUNDEINFRA', filtro: modalidade('FUNDEINFRA') },
-          { titulo: 'LICITAÇÃO - FUNDEINFRA', filtro: modalidade('LICITAÇÃO FUNDEINFRA') }
-        ] },
-        // Inauguradas e concluídas (27/11/2026): só no FUNDEINFRA (Acesso.soNoFiltro), como na tabela da DOR de 27/11.
-        { titulo: 'OBRAS INAUGURADAS (DOR)', filtro: o => o.origem_real === 'DOR' && /inaugur/i.test(o.status || ''), secoes: [
-          { titulo: 'FUNDEINFRA', filtro: fonte(/fundeinfra/i) }
-        ] },
-        { titulo: 'OBRAS CONCLUÍDAS (DOR)', filtro: o => o.origem_real === 'DOR' && /conclu/i.test(o.status || ''), secoes: [
-          { titulo: 'FUNDEINFRA', filtro: fonte(/fundeinfra/i) }
+        { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS EM LICITAÇÃO', planilhaPelaSecao: true, filtro: statusFundeinfra(['Integrada em Licitação', 'Integrada em Fase Preparatória', 'Projeto em licitação', 'Projeto em Fase Preparatória', 'Anteprojeto em Fase Preparatória']), secoes: [
+          { titulo: 'FUNDEINFRA - INTEGRADAS EM LICITAÇÃO', filtro: statusFundeinfra('Integrada em Licitação') },
+          { titulo: 'FUNDEINFRA - INTEGRADAS EM FASE PREPARATÓRIA', filtro: statusFundeinfra('Integrada em Fase Preparatória') },
+          { titulo: 'FUNDEINFRA - PROJETOS EM LICITAÇÃO', filtro: statusFundeinfra('Projeto em licitação') },
+          { titulo: 'FUNDEINFRA - PROJETO EM FASE PREPARATÓRIA', filtro: statusFundeinfra('Projeto em Fase Preparatória') },
+          { titulo: 'FUNDEINFRA - ANTEPROJETO EM FASE PREPARATÓRIA', filtro: statusFundeinfra('Anteprojeto em Fase Preparatória') }
         ] }
       ]
     },
@@ -375,7 +379,7 @@
         if (itens.length) secoes.push({ titulo: s.titulo, itens: itens, colunas: s.colunas });
       });
       if (semSecao.length) secoes.push({ titulo: 'OUTRAS', itens: semSecao });
-      if (secoes.length) caps.push({ titulo: c.titulo, planilha: c.planilha || c.titulo, secoes: secoes, resumo: c.resumo });
+      if (secoes.length) caps.push({ titulo: c.titulo, planilha: c.planilha || c.titulo, planilhaPelaSecao: c.planilhaPelaSecao, secoes: secoes, resumo: c.resumo });
     });
     porEtapa(resto).forEach(c => { c.titulo = 'OUTRAS: ' + c.titulo; c.planilha = c.titulo; caps.push(c); });
     return caps;
@@ -884,7 +888,7 @@
           if (!tem('planilhas') && !tem('pranchas')) return;
           const fTit = marcar(montarTituloSecao(is === 0 ? nc + ' ' + c.titulo : null, s.titulo ? ns + ' ' + s.titulo : null), is === 0 ? lCap : null);
           if (lSec) folhasNumeradas[folhasNumeradas.length - 1].linha2 = lSec;
-          if (tem('planilhas')) montarPlanilha(c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens, s.colunas)).forEach(f => marcar(f));
+          if (tem('planilhas')) montarPlanilha(c.planilhaPelaSecao && s.titulo ? s.titulo : c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens, s.colunas)).forEach(f => marcar(f));
           if (tem('pranchas')) {
             s.itens.filter(temDesenho).forEach(function(o) {
               const vaga = novaFolha('prancha prancha-pendente');
