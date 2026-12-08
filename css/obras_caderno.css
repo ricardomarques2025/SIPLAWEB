@@ -110,6 +110,13 @@
 /* Resumo no modelo do caderno da GOINFRA de 26/11/2026: canto vazio e coluna TOTAL em cinza e negrito */
 .ob-resumo thead th.ob-cab-vazio { background: #fff; border-color: #d9d9d9; }
 .ob-resumo td.ob-resumo-total { background: #d9d9d9; font-weight: 700; }
+/* Resumo do FUNDEINFRA por situação (08/12/2026): concluídas, contratadas, licitação */
+.ob-resumo-situacao { margin-bottom: 4mm; }
+.ob-resumo-situacao tbody th { width: auto; background: #fff; }
+.ob-resumo-situacao tbody td { text-align: center; }
+.ob-resumo-situacao-iv tbody th { font-weight: 400; background: #fff; }
+.ob-resumo-situacao-iv tr.total th { font-weight: 700; background: #d9d9d9; }
+.ob-resumo-situacao-iv th.ob-cab-cinza { font-weight: 700; }
 
 /* Indice (08/12/2026): só os títulos, uma coluna com pontilhado até a página, sobre a onda verde (modelo pedido) */
 .ob-indice { background: url('../img/obras/secao.jpg') center / 100% 100% no-repeat; }

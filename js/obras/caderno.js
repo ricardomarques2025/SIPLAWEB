@@ -88,6 +88,7 @@
     FUNDEINFRA: {
       titulo: 'FUNDEINFRA',
       tituloAprovado: 'VALOR APROVADO C. G.',   // 02/12/2026, pedido do usuário (como na tabela FUNDEINFRA)
+      resumoSituacao: true,   // resumo por situação: concluídas, contratadas, licitação (08/12/2026, blocosResumoSituacao)
       fase:{ titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       capitulos: [
@@ -225,7 +226,8 @@
     for (const filtro of origens.filter(c => Acesso.ehFiltroFonte(c))) {
       const F = Acesso.filtrosFonte[filtro];
       const doFiltro = await lerPaginas(() => sb.from('obras').select(COLUNAS).in('origem', F.origens).in('fonte', F.fontes));
-      linhas = linhas.concat(doFiltro.map(o => Object.assign({}, o, { origem: filtro, origem_real: o.origem },
+      // DPJ sem aprovado/contrato nas planilhas; o resumo por situação (08/12/2026) soma os valores reais (_aprovado/_contrato).
+      linhas = linhas.concat(doFiltro.map(o => Object.assign({}, o, { origem: filtro, origem_real: o.origem, _aprovado: o.valor_aprovado, _contrato: o.valor_contrato },
         o.origem === 'DPJ' ? { valor_aprovado: null, valor_contrato: null } : {})));
     }
     // Origem que mostra também obras de outra (DPL: DPJ Fundeinfra em licitação, 02/12/2026): cópias com a origem do
@@ -609,7 +611,48 @@
     return blocos;
   }
 
+  // Resumo do FUNDEINFRA por situação (08/12/2026, modelo pedido pelo usuário): três blocos com as obras e projetos
+  // da origem inteira — CONCLUÍDAS (concluídas e inauguradas), CONTRATADAS (as demais em obra ou projeto) e LICITAÇÃO
+  // (etapa de licitação ou estudo técnico preliminar; nada fica de fora). Cada bloco: quadro com o TOTAL (quantidade,
+  // extensão, valor aprovado e valor total) e quadro por intervenção. Valor total = valor do contrato ou, sem contrato,
+  // o valor planejado (uma obra não tem os dois). Licitação começa numa folha nova, como no modelo.
+  const SITUACOES_RESUMO = [
+    { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS - CONCLUÍDAS', filtro: o => CONCLUIDA(o) },
+    { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS - CONTRATADAS', filtro: o => !CONCLUIDA(o) && !/licita|estudo|prelim/i.test(o.etapa || '') },
+    { titulo: 'PROJETOS E OBRAS RODOVIÁRIAS - LICITAÇÃO', filtro: o => !CONCLUIDA(o) && /licita|estudo|prelim/i.test(o.etapa || ''), novaFolha: true }
+  ];
+  function blocosResumoSituacao(org) {
+    const somaV = (itens, f) => itens.reduce((s, o) => s + (Number(f(o)) || 0), 0);
+    // Valores reais também das obras da DPJ (que nas planilhas saem sem aprovado/contrato), como no modelo.
+    const aprovado = o => '_aprovado' in o ? o._aprovado : o.valor_aprovado;
+    const contrato = o => '_contrato' in o ? o._contrato : o.valor_contrato;
+    const total = o => !vazio(contrato(o)) ? contrato(o) : o.valor_projeto;
+    const tituloAprovado = 'VALOR APROVADO (' + org.titulo + ')';
+    const blocos = [];
+    SITUACOES_RESUMO.forEach(function(sit) {
+      const itens = org.obras.filter(sit.filtro);
+      if (!itens.length) return;
+      const lin = (rot, v) => '<tr><th>' + rot + '</th><td>' + esc(v) + '</td></tr>';
+      blocos.push((sit.novaFolha ? NOVA_FOLHA : '') + '<h3 class="ob-titulo-tabela">' + esc(sit.titulo) + '</h3>' +
+        '<table class="ob-tabela ob-resumo ob-resumo-situacao"><colgroup><col style="width:58%"><col></colgroup>' +
+        '<thead><tr><th class="ob-cab-vazio"></th><th class="ob-cab-cinza">TOTAL</th></tr></thead><tbody>' +
+        lin('QUANTIDADE', String(itens.length)) + lin('EXTENSÃO (km)', fmtKmTabela(somaKm(itens))) +
+        lin(tituloAprovado, fmtReais(somaV(itens, aprovado))) + lin('VALOR TOTAL CONTRATADO', fmtReais(somaV(itens, total))) +
+        '</tbody></table>');
+      const ivs = Array.from(new Set(itens.map(o => o.intervencao || '-')))
+        .sort((a, z) => (grupoIntervencao({ intervencao: a === '-' ? '' : a }) - grupoIntervencao({ intervencao: z === '-' ? '' : z })) || cmp(a, z));
+      const tr = (rot, sub, classe) => { const i = itens.filter(sub); return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><th>' + rot + '</th>' +
+        '<td>' + i.length + '</td><td>' + fmtKmTabela(somaKm(i)) + '</td><td>' + fmtReais(somaV(i, aprovado)) + '</td><td>' + fmtReais(somaV(i, total)) + '</td></tr>'; };
+      blocos.push('<table class="ob-tabela ob-resumo ob-resumo-situacao-iv"><thead><tr>' +
+        ['INTERVENÇÃO', org.titulo, 'EXTENSÃO (km)', tituloAprovado, 'VALOR TOTAL'].map(t => '<th class="ob-cab-cinza">' + esc(t) + '</th>').join('') +
+        '</tr></thead><tbody>' + ivs.map(iv => tr(esc(iv.toUpperCase()), o => (o.intervencao || '-') === iv)).join('') +
+        tr('TOTAL', () => true, 'total') + '</tbody></table>');
+    });
+    return blocos;
+  }
+
   function blocosResumo(org) {
+    if (org.cfg && org.cfg.resumoSituacao) return blocosResumoSituacao(org);
     const blocos = [];
     org.capitulos.forEach(function(c) {
       if (c.resumo) { blocos.push.apply(blocos, blocosResumoGrupos(c)); return; }
