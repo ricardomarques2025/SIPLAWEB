@@ -353,13 +353,24 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-08.06';
+  var VERSAO_SITE = '2026-12-10.01';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.38', '10/12/2026', [
+      'Tabela de obras acompanha a legenda do mapa: ao clicar em itens da legenda de obras, a tabela mostra só as obras desses itens (aviso azul "Filtrada pela legenda" na barra da tabela; clicar nele mostra todas de novo, no mapa também). Com "Filtrar o mapa" ligado, a legenda continua com todos os itens para escolher.',
+      'Filtros das colunas como no Excel: a lista de valores mostra só o que existe nas linhas que passam pelos outros filtros (busca, legenda, outras colunas, "Só as selecionadas"); o filtro da própria coluna não esconde os demais valores dela.',
+      'Obras do PGE sem coordenada ligadas à sede do município (ex.: GME "Projeto em planejamento", municípios conveniados ainda sem projeto) agora aparecem no mapa no ponto da sede, com localização aproximada, e entram na contagem da legenda (eram 5 de 111).',
+      'Programa de Gestão de Estruturas: botões e legendas dos eixos 1, 3 e 4 só com "Eixo 1", "Eixo 3" e "Eixo 4" (sem PGE1, PGE3 e PGE4). Legenda do Eixo 4 dividida por subeixo (Plano de Obras GOINFRA, Substituição de Balsas e Passagens de Fauna), cada um com o total e as suas fases; clicar numa fase filtra só aquele subeixo.'
+    ], [
+      'Clicar na legenda do mapa agora filtra também a tabela de obras.',
+      'O filtro das colunas da tabela mostra só os valores que fazem sentido com os outros filtros, como no Excel.',
+      'Obras ainda sem local exato aparecem no mapa na sede do município e entram na contagem da legenda.',
+      'Os botões do Programa de Gestão de Estruturas mostram "Eixo 1", "Eixo 3" e "Eixo 4", e a legenda do Eixo 4 está separada por subeixo.'
+    ]],
     ['3.37', '08/12/2026', [
       'Caderno FUNDEINFRA organizado pelo Status Fundeinfra, como no caderno da DPL de 08/12/2026: Projetos e obras rodoviárias concluídas (obras inauguradas, concluídas e concluídas municipal), em andamento (obras, integradas, projeto e anteprojeto em andamento) e em licitação (integradas em licitação, integradas em fase preparatória, projetos em licitação, projeto e anteprojeto em fase preparatória). Cada tabela tem o título "FUNDEINFRA - ...", a coluna STATUS mostra o Status Fundeinfra e os projetos da DPJ aparecem com valor aprovado e valor do contrato (no caderno da DPJ continuam sem).',
       'Caderno FUNDEINFRA: resumo em três blocos, Projetos e obras rodoviárias - Concluídas (concluídas e inauguradas), Contratadas (as demais obras e projetos) e Licitação (em licitação ou ETP, numa folha nova). Cada bloco tem o quadro do total (quantidade, extensão, valor aprovado e valor total contratado) e o quadro por intervenção. Valor total = valor do contrato ou, sem contrato, o valor planejado; os projetos da DPJ entram com os seus valores (nas planilhas continuam sem aprovado e contrato).'

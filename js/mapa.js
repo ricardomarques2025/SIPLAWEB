@@ -2717,13 +2717,20 @@ map.addControl(new LogoMapaControl());
       if (!indice[nome]) indice[nome] = [];
       indice[nome].push(features[i]);
     }
+    // também pelo GEOCOD (vínculo "localidades:LOC0007" da obra)
+    var porGeocod = {};
+    features.forEach(function(f) { var g = valorSeguro(f, 'GEOCOD'); if (g) porGeocod[g] = f; });
+    Object.defineProperty(indice, '__porGeocod', { value: porGeocod, enumerable: false });
     return indice;
   }
 
-  // Retorna [lon, lat] da localidade do registro; com nomes repetidos, prefere a do mesmo municipio.
+  // Retorna [lon, lat] da localidade do registro: 1º a localidade ligada (vínculo), 2º pelo nome (com nomes
+  // repetidos, prefere a do mesmo município). 10/12/2026: as 111 obras do GME "Projeto em planejamento" só têm o
+  // vínculo à sede (5 tinham o nome) e 106 não apareciam no mapa nem na contagem da legenda.
   function coordenadaLocalidadeObraPonto(item, indiceLocalidades) {
     if (!indiceLocalidades || ORIGENS_PONTO_COORDENADA_LOCALIDADE.indexOf(origemNormalizadaObraPonto(item)) === -1) return null;
-    var candidatas = indiceLocalidades[normalizar(item && item.LOCALIDADE).trim()] || [];
+    var ligada = item && item.LOCALIDADE_GEOCOD && indiceLocalidades.__porGeocod && indiceLocalidades.__porGeocod[item.LOCALIDADE_GEOCOD];
+    var candidatas = ligada ? [ligada] : (indiceLocalidades[normalizar(item && item.LOCALIDADE).trim()] || []);
     if (!candidatas.length) return null;
     var municipio = normalizar(item && item.MUNICIPIO).trim();
     var escolhida = candidatas.filter(function(f) { return normalizar(valorSeguro(f, 'NM_MUN')).trim() === municipio; })[0] || candidatas[0];
@@ -2752,7 +2759,11 @@ map.addControl(new LogoMapaControl());
     if (lat < -35 || lat > 10 || lon < -75 || lon > -30) return null;
 
     var props = Object.assign({}, item || {});
-    if (coordenadaDaLocalidade) props.LOCALIZACAO = 'Aproximada (localidade ' + props.LOCALIDADE + ')';
+    if (coordenadaDaLocalidade) {
+      var locLigada = props.LOCALIDADE_GEOCOD && indiceLocalidades.__porGeocod && indiceLocalidades.__porGeocod[props.LOCALIDADE_GEOCOD];
+      var nomeLoc = props.LOCALIDADE || (locLigada ? valorSeguro(locLigada, 'NOME_ACEN') : '') || props.MUNICIPIO || '';
+      props.LOCALIZACAO = 'Aproximada (localidade ' + nomeLoc + ')';
+    }
     props.ORIGEM = origemNormalizadaObraPonto(props);
     props.RODOVIA = props.RODOVIA || '';
     props.trecho = props.TRECHO || props.DESCRICAO || props.LOCALIDADE || '';
@@ -7368,13 +7379,34 @@ map.addControl(new LogoMapaControl());
   }
   window.legendaPassaCamada = passaFiltroLegenda;
 
+  // Tabela de obras segue a legenda (10/12/2026, pedido da equipe do PGE): cada desenho anota em qual item da legenda
+  // cada obra cai (ANTES do filtro da legenda, para valer também para as escondidas), por visão do menu ORIGEM.
+  // A anotação só cresce (um desenho com "Filtrar o mapa" não apaga as obras fora da tabela). Obra sem anotação = sem
+  // traçado no mapa: não está em nenhum item da legenda, então some da tabela enquanto a legenda filtra.
+  var chavesLegendaObras = {};
+  function anotarLegendaObra(idcod, origem, chave) {
+    if (!idcod || !origem) return;
+    var visao = chavesLegendaObras[servicoFiltroAtivo || ''] || (chavesLegendaObras[servicoFiltroAtivo || ''] = {});
+    visao[String(idcod)] = origem + '|' + chave;
+  }
+  window.legendaFiltrandoObras = function() { return filtroLegendaAtivo('obras'); };
+  window.legendaPassaObra = function(codigo) {
+    if (!filtroLegendaAtivo('obras')) return true;
+    var k = (chavesLegendaObras[servicoFiltroAtivo || ''] || {})[String(codigo)];
+    return !!(k && filtroLegendaSel[k]);
+  };
+  window.legendaMostrarTodasObras = function() {
+    Object.keys(filtroLegendaSel).forEach(function(k) { if (grupoDaChaveLegenda(k) === 'obras') delete filtroLegendaSel[k]; });
+    redesenharPorLegenda();
+  };
+
   function origemLegendaObraPonto(item) {
     var o = origemObraPonto(item);
     return ['DOC', 'DSV', 'GME', 'GMK', 'PGE1', 'GPP', 'PGE3', 'PGE4', 'DOR', 'DMA', 'DPL', 'DPJ'].indexOf(o) >= 0 ? o : 'FUNDEINFRA';
   }
 
   function chaveLegendaPontoFiltro(item) {
-    if (ORIGENS_FASE_PGE.indexOf(origemObraPonto(item)) >= 0) return 'P:' + faseLegendaPge(item);
+    if (ORIGENS_FASE_PGE.indexOf(origemObraPonto(item)) >= 0) return 'P:' + chaveFaseLegendaPge(item);
     var info = OBRAS_PONTOS_INFO[chaveLegendaObraPonto(item)];
     return 'P:' + (info ? info.label : '');
   }
@@ -7384,10 +7416,25 @@ map.addControl(new LogoMapaControl());
     return String((item && item.FASE) || '').trim() || SEM_FASE_PGE;
   }
 
-  // mapa: { fase: { n: nº de obras, placas: { chave da placa: nº } } }
+  // Eixo 4 (PGE4) com a legenda dividida por subeixo (10/12/2026): o subeixo está na Modalidade (= 3º número do código
+  // PGE: 4.x.1 Plano de Obras GOINFRA, 4.x.2 Substituição de Balsas, 4.x.3 Passagens de Fauna; planilha PGE, coluna SUBEIXO).
+  var ORIGENS_SUBEIXO_PGE = ['PGE4'];
+  var SUBEIXOS_PGE = ['Plano de Obras GOINFRA', 'Substituição de Balsas', 'Passagens de Fauna'];
+  var SEM_SUBEIXO_PGE = 'Sem subeixo';
+  function subeixoLegendaPge(item) {
+    if (ORIGENS_SUBEIXO_PGE.indexOf(origemObraPonto(item)) < 0) return '';
+    return String((item && item.MODALIDADE) || '').trim() || SEM_SUBEIXO_PGE;
+  }
+  // chave do item na legenda (e no filtro): a fase; no Eixo 4, "subeixo · fase"
+  function chaveFaseLegendaPge(item) {
+    var sub = subeixoLegendaPge(item);
+    return (sub ? sub + ' · ' : '') + faseLegendaPge(item);
+  }
+
+  // mapa: { chave: { n: nº de obras, fase, sub (subeixo ou ''), placas: { chave da placa: nº } } }
   function registrarFaseLegendaPge(mapa, item, chavePlaca) {
-    var fase = faseLegendaPge(item);
-    var r = mapa[fase] || (mapa[fase] = { n: 0, placas: {} });
+    var chave = chaveFaseLegendaPge(item);
+    var r = mapa[chave] || (mapa[chave] = { n: 0, fase: faseLegendaPge(item), sub: subeixoLegendaPge(item), placas: {} });
     r.n++;
     r.placas[chavePlaca] = (r.placas[chavePlaca] || 0) + 1;
   }
@@ -7402,7 +7449,8 @@ map.addControl(new LogoMapaControl());
       Array.prototype.forEach.call(alvo.children, function(item) {
         if (!item.classList.contains('legenda-item')) return;
         var ponto = item.querySelector('.legenda-ponto-simbolo');
-        var texto = ponto ? 'P:' + (item.querySelector('.legenda-texto') || item).textContent.trim() : item.textContent.trim();
+        // data-leg-texto: o texto do filtro quando difere do mostrado (fases do Eixo 4 por subeixo)
+        var texto = ponto ? 'P:' + (item.getAttribute('data-leg-texto') || (item.querySelector('.legenda-texto') || item).textContent.trim()) : item.textContent.trim();
         if (item.getAttribute('data-leg') !== origem + '|' + texto) item.setAttribute('data-leg', origem + '|' + texto);
       });
     });
@@ -7558,27 +7606,50 @@ map.addControl(new LogoMapaControl());
 
   // Legenda das origens do PGE pela FASE (04/12/2026): uma linha por fase, na ordem de FASES_PGE, com a placa mais
   // usada pelas obras daquela fase e o nº de obras. O nº fica fora de .legenda-texto: o filtro compara só o texto.
+  function ordenarFasesPge(lista) {
+    return FASES_PGE.filter(function(f) { return lista.indexOf(f) >= 0; })
+      .concat(lista.filter(function(f) { return FASES_PGE.indexOf(f) < 0 && f !== SEM_FASE_PGE; }).sort())
+      .concat(lista.indexOf(SEM_FASE_PGE) >= 0 ? [SEM_FASE_PGE] : []);
+  }
+  function itemLegendaFasePge(r, chaveFiltro) {
+    var placa = Object.keys(r.placas).sort(function(a, b) { return r.placas[b] - r.placas[a]; })[0];
+    var info = OBRAS_PONTOS_INFO[placa] || OBRAS_PONTOS_INFO.Padrao;
+    var item = document.createElement('div');
+    item.className = 'legenda-item' + (r.sub ? ' legenda-item-subeixo' : '');
+    if (chaveFiltro !== r.fase) item.setAttribute('data-leg-texto', chaveFiltro);
+    item.innerHTML =
+      criarHtmlSimboloObraPonto(info.classe, 'legenda-ponto-simbolo', info.icone) +
+      '<div class="legenda-texto">' + escapeHtml(r.fase) + '</div>' +
+      '<span class="legenda-qtd">' + r.n.toLocaleString('pt-BR') + '</span>';
+    return item;
+  }
   function renderizarLegendaFasesPge(alvoId, fases) {
     var alvo = document.getElementById(alvoId); if (!alvo) return;
     var bloco = alvo.closest('.bloco');
     alvo.innerHTML = '';
     fases = fases || {};
-    var ordem = FASES_PGE.filter(function(f) { return fases[f]; })
-      .concat(Object.keys(fases).filter(function(f) { return FASES_PGE.indexOf(f) < 0 && f !== SEM_FASE_PGE; }).sort())
-      .concat(fases[SEM_FASE_PGE] ? [SEM_FASE_PGE] : []);
-    ordem.forEach(function(fase) {
-      var r = fases[fase];
-      var chave = Object.keys(r.placas).sort(function(a, b) { return r.placas[b] - r.placas[a]; })[0];
-      var info = OBRAS_PONTOS_INFO[chave] || OBRAS_PONTOS_INFO.Padrao;
-      var item = document.createElement('div');
-      item.className = 'legenda-item';
-      item.innerHTML =
-        criarHtmlSimboloObraPonto(info.classe, 'legenda-ponto-simbolo', info.icone) +
-        '<div class="legenda-texto">' + escapeHtml(fase) + '</div>' +
-        '<span class="legenda-qtd">' + r.n.toLocaleString('pt-BR') + '</span>';
-      alvo.appendChild(item);
-    });
-    bloco.style.display = ordem.length ? '' : 'none';
+    var chaves = Object.keys(fases);
+    var subs = {};
+    chaves.forEach(function(k) { if (fases[k].sub) (subs[fases[k].sub] = subs[fases[k].sub] || []).push(k); });
+    if (!Object.keys(subs).length) {
+      ordenarFasesPge(chaves).forEach(function(fase) { alvo.appendChild(itemLegendaFasePge(fases[fase], fase)); });
+    } else {
+      // Eixo 4: um subtítulo por subeixo (com o total) e as fases dele
+      var ordemSubs = SUBEIXOS_PGE.filter(function(s) { return subs[s]; })
+        .concat(Object.keys(subs).filter(function(s) { return SUBEIXOS_PGE.indexOf(s) < 0 && s !== SEM_SUBEIXO_PGE; }).sort())
+        .concat(subs[SEM_SUBEIXO_PGE] ? [SEM_SUBEIXO_PGE] : []);
+      ordemSubs.forEach(function(sub) {
+        var porFase = {};
+        subs[sub].forEach(function(k) { porFase[fases[k].fase] = k; });
+        var total = subs[sub].reduce(function(t, k) { return t + fases[k].n; }, 0);
+        var titulo = document.createElement('div');
+        titulo.className = 'legenda-subeixo';
+        titulo.innerHTML = '<span>' + escapeHtml(sub) + '</span><span class="legenda-qtd">' + total.toLocaleString('pt-BR') + '</span>';
+        alvo.appendChild(titulo);
+        ordenarFasesPge(Object.keys(porFase)).forEach(function(fase) { alvo.appendChild(itemLegendaFasePge(fases[porFase[fase]], porFase[fase])); });
+      });
+    }
+    bloco.style.display = chaves.length ? '' : 'none';
   }
 
   function renderizarLegendaGme(legendasVisiveis) {
@@ -8320,6 +8391,7 @@ map.addControl(new LogoMapaControl());
         var itemFiltrado = dadosFiltrados[d];
         var tipoLegenda = chaveLegendaObraPonto(itemFiltrado);
         var origemLegenda = origemObraPonto(itemFiltrado);
+        anotarLegendaObra(itemFiltrado.IDCOD, origemLegendaObraPonto(itemFiltrado), chaveLegendaPontoFiltro(itemFiltrado));
         if (origemLegenda === 'DOC') tiposVisiveisDoc[tipoLegenda] = true;
         else if (origemLegenda === 'DSV') tiposVisiveisDsv[tipoLegenda] = true;
         else if (origemLegenda === 'GME') registrarFaseLegendaPge(tiposVisiveisGme, itemFiltrado, tipoLegenda);
@@ -8473,6 +8545,7 @@ map.addControl(new LogoMapaControl());
           legendasDpj[tipoLegenda] = true;
           countDpj++;
         }
+        anotarLegendaObra(dados.IDCOD, origem, chaveLegendaPontoFiltro(dados));
         if (!passaFiltroLegenda(origem, chaveLegendaPontoFiltro(dados))) continue;
 
         var marker = L.marker([coords[1], coords[0]], {
@@ -8593,6 +8666,7 @@ map.addControl(new LogoMapaControl());
         var id = (d && d.IDCOD) || ('#' + i);
         if (vistos[id]) return;
         vistos[id] = true;
+        anotarLegendaObra(d && d.IDCOD, o, fonte[1](d).legenda);
         if (passaFiltroLegenda(o, fonte[1](d).legenda)) indices.push(i);
       });
       if (indices.length < 2) {
@@ -8865,6 +8939,7 @@ map.addControl(new LogoMapaControl());
         servicosVisiveisDor[estilo.legenda] = estilo;
       }
       // a legenda acima registra tudo (para poder clicar nos outros itens); o mapa só desenha o que passa no filtro
+      anotarLegendaObra(dados && dados.IDCOD, origemDados, estilo.legenda);
       if (!passaFiltroLegenda(origemDados, estilo.legenda)) continue;
       var chave = estilo.legenda + '|' + estilo.cor + '|' + estilo.tipo_linha;
       if (!grupos[chave]) grupos[chave] = { features: [], estilo: estilo };

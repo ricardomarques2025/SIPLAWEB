@@ -108,6 +108,8 @@ var DadosBanco = (function() {
       PROPOSTA: o.proposta,
       SRE: o.sre,
       LOCALIDADE: o.localidade,
+      // obra sem coordenada ligada à sede do município (PGE em planejamento): o mapa usa o ponto dessa localidade (10/12/2026)
+      LOCALIDADE_GEOCOD: ((o.vinculos || []).find(function(x) { return x.indexOf('localidades:') === 0; }) || '').slice(12) || null,
       POPULACAO_2026: o.populacao,
       MUNICIPIO: o.municipio || '',
       INTERVENCAO: o.intervencao,

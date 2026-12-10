@@ -154,6 +154,7 @@ var ObrasPainel = (function() {
           '<label class="busca"><svg><use href="#o-search"/></svg><input id="obrBusca" type="search" placeholder="Buscar código, descrição, município, SEI…" autocomplete="off"></label>' +
           '<button type="button" class="btn btn-fantasma" id="obrLimpar" title="Limpar a busca e os filtros das colunas"><svg><use href="#o-filter-x"/></svg></button>' +
           '<span class="contador" id="obrContador"></span>' +
+          '<button type="button" class="btn obr-legenda-aviso" id="obrLegendaAviso" hidden title="A tabela mostra só as obras dos itens escolhidos na legenda do mapa. Clique para mostrar todas (no mapa também).">Filtrada pela legenda <span aria-hidden="true">✕</span></button>' +
           '<button type="button" class="btn obr-filtrar-mapa" id="obrFiltrarMapa" aria-pressed="false" title="Ligado: o mapa mostra só as obras que passam na busca e nos filtros das colunas desta tabela (as das outras origens continuam)"><span class="obr-chave" aria-hidden="true"></span>Filtrar o mapa</button>' +
           // Seleção (26/11/2026): chave "Só as selecionadas" (com o número de marcadas) e "Editar atributos" (ficha das selecionadas).
           '<button type="button" class="btn obr-filtrar-mapa obr-selecao" id="obrSelecao" aria-pressed="false" title="Ligado: a tabela mostra só as obras marcadas na 1ª coluna (com Filtrar o mapa ligado, o mapa também). Shift+clique marca um intervalo."><span class="obr-chave" aria-hidden="true"></span>Só as selecionadas <span class="obr-contagem" id="obrSelN">0</span></button>' +
@@ -554,8 +555,14 @@ var ObrasPainel = (function() {
   // ---------- Filtros ----------
   // Etapa, status, traçado e os demais campos: filtros no título de cada coluna (filtroColuna). Aqui fica só a busca.
   function preencherFiltros() { /* os filtros de lista montam as opções sozinhos */ }
-  function atende(r) {
+  // Filtro pela legenda do mapa (10/12/2026): com um item da legenda de obras escolhido, a tabela mostra só as obras
+  // desse item (window.legendaPassaObra em mapa.js). O recorte do "Filtrar o mapa" ignora a legenda (ignorarLegenda),
+  // senão o mapa perdia os outros itens da legenda e não dava para escolher mais de um.
+  var ignorarLegenda = false;
+  function legendaFiltrando() { return typeof window.legendaFiltrandoObras === 'function' && window.legendaFiltrandoObras(); }
+  function atende(r, codigo) {
     if (soMarcadas && !marcadas[r.uid]) return false;
+    if (!ignorarLegenda && legendaFiltrando() && !window.legendaPassaObra(codigo || r.codigo)) return false;
     if (filtros.busca) {
       var alvo = semAcento(CAMPOS_OBRA.map(function(c) { return ObrasStore.valorAtual(r.uid, c.campo); }).join(' '));
       // Número com vírgula (como a tabela mostra, ex.: -15,9429) acha o valor guardado com ponto.
@@ -567,9 +574,20 @@ var ObrasPainel = (function() {
   }
   function aplicarFiltros() {
     if (!grade) return;
-    grade.setFilter(function(d) { return atende(ObrasStore.obter(d.uid) || d); });
+    grade.setFilter(function(d) { return atende(ObrasStore.obter(d.uid) || d, d.codigo); });
     atualizarContador(grade.getDataCount('active'));
     atualizarSelecao();
+    var aviso = $('obrLegendaAviso');
+    if (aviso) aviso.hidden = !legendaFiltrando();
+  }
+  // Linhas que passam pelos filtros da tabela sem contar a legenda (Tabulator 6: modules.filter.filterRow).
+  function dadosSemLegenda() {
+    var mod = grade.modules && grade.modules.filter;
+    if (!legendaFiltrando() || !mod || typeof mod.filterRow !== 'function') return grade.getData('active');
+    ignorarLegenda = true;
+    try { return grade.getRows().filter(function(r) { return mod.filterRow(r); }).map(function(r) { return r.getData(); }); }
+    catch (e) { return grade.getData('active'); }
+    finally { ignorarLegenda = false; }
   }
 
   // ---------- Seleção de obras (26/11/2026) ----------
@@ -653,7 +671,7 @@ var ObrasPainel = (function() {
     var r = null, chave = '', muns = [];
     if (filtrarMapa && grade) {
       var codigos = {};
-      grade.getData('active').forEach(function(d) { if (d.codigo) codigos[d.codigo] = true; });
+      dadosSemLegenda().forEach(function(d) { if (d.codigo) codigos[d.codigo] = true; });
       r = { origem: ORIGEM, codigos: codigos };
       muns = municipiosDoFiltro();
       chave = ORIGEM + '|' + Object.keys(codigos).sort().join(',') + '|' + muns.slice().sort().join(';');
@@ -1475,6 +1493,9 @@ var ObrasPainel = (function() {
     var t = null;
     $('obrBusca').addEventListener('input', function() { clearTimeout(t); var v = this.value; t = setTimeout(function() { filtros.busca = v.trim(); aplicarFiltros(); }, 150); });
     $('obrFiltrarMapa').addEventListener('click', alternarFiltroMapa);
+    $('obrLegendaAviso').addEventListener('click', function() { if (typeof window.legendaMostrarTodasObras === 'function') window.legendaMostrarTodasObras(); });
+    // clique na legenda do mapa (ou "Mostrar todos") refaz o filtro da tabela
+    document.addEventListener('legenda-filtro', function() { aplicarFiltros(); });
     $('obrLimpar').addEventListener('click', function() {
       filtros = { busca: '', etapa: '', status: '', tracado: '' };
       $('obrBusca').value = '';

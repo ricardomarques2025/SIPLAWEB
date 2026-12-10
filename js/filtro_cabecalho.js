@@ -88,15 +88,36 @@ var FiltroCabecalho = (function() {
 
   // opcoes: { ler(dados) -> valor, exibir(valor) -> texto, valores: [] | [{valor, rotulo}] | função (lista fixa),
   //           tabela() -> Tabulator (valores que existem na tabela), ordemNumerica, semVazio,
-  //           filtrar: false (o filtro não age na tabela; quem usa decide, ex.: filtros do módulo Jurisdição) }
+  //           filtrar: false (o filtro não age na tabela; quem usa decide, ex.: filtros do módulo Jurisdição),
+  //           todasAsLinhas: true (a lista mostra os valores de todas as linhas, não só das que passam pelos outros filtros) }
   function coluna(opcoes) {
     var ler = opcoes.ler, exibir = opcoes.exibir || function(v) { return vazio(v) ? '' : String(v); };
     var chave = function(v) { return vazio(v) ? VAZIO : exibir(v); };
+    var campoColuna = null;   // campo desta coluna (pego no editor), para ignorar o próprio filtro na lista
+
+    // Como no Excel (10/12/2026): a lista mostra só os valores das linhas que passam pelos OUTROS filtros (busca,
+    // legenda, "Só as selecionadas", demais colunas), não pelo desta coluna. Usa o filtro interno do Tabulator 6
+    // (modules.filter.filterRow); se não existir, volta a listar todas as linhas.
+    function dadosParaLista() {
+      var t = opcoes.tabela && opcoes.tabela();
+      if (!t) return [];
+      var mod = t.modules && t.modules.filter;
+      if (opcoes.todasAsLinhas || !mod || typeof mod.filterRow !== 'function' || !mod.headerFilters) return t.getData();
+      var proprio = campoColuna && mod.headerFilters[campoColuna];
+      if (proprio) delete mod.headerFilters[campoColuna];
+      try {
+        return t.getRows().filter(function(r) { return mod.filterRow(r); }).map(function(r) { return r.getData(); });
+      } catch (e) {
+        return t.getData();
+      } finally {
+        if (proprio) mod.headerFilters[campoColuna] = proprio;
+      }
+    }
 
     function itens() {
       var fixos = typeof opcoes.valores === 'function' ? opcoes.valores() : opcoes.valores;
       var lista, temVazio = false;
-      var dados = opcoes.tabela && opcoes.tabela() ? opcoes.tabela().getData() : [];
+      var dados = dadosParaLista();
       if (fixos && fixos.length) {
         // como no Excel: só os valores que existem na tabela, na ordem da lista fixa (os fora da lista vão no fim)
         var existe = {};
@@ -128,6 +149,7 @@ var FiltroCabecalho = (function() {
       var botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'filtro-excel-botao';
+      try { campoColuna = cell.getColumn().getField() || campoColuna; } catch (e) { /* sem coluna */ }
       var sel = Array.isArray(cell.getValue()) ? cell.getValue() : null;
       function rotulo() {
         var t = !sel ? 'Todos' : !sel.length ? 'Nenhum'

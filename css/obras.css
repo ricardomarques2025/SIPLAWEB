@@ -134,3 +134,8 @@
 .obr-ui .tabulator .tabulator-footer .tabulator-calcs-holder { background: #eef2f7; border-top: 2px solid #94a3b8; }
 .obr-ui .tabulator .tabulator-footer .tabulator-calcs-holder .tabulator-row { background: #eef2f7; }
 .obr-ui .tabulator-calcs .tabulator-cell { font-weight: 600; color: #1e293b; }
+
+/* Tabela filtrada pela legenda do mapa (10/12/2026) */
+.obr-ui .obr-legenda-aviso { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; font-weight: 600; gap: 6px; }
+.obr-ui .obr-legenda-aviso[hidden] { display: none; }
+.obr-ui .obr-legenda-aviso:hover { background: #dbeafe; }

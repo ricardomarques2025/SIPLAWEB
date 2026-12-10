@@ -776,6 +776,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Eixo 4 do PGE: subtítulo por subeixo na legenda (10/12/2026) */
+.legenda-subeixo {
+  display: flex;
+  align-items: baseline;
+  margin: 8px 0 2px;
+  padding-top: 6px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+}
+.legenda-subeixo:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.legenda-subeixo > span:first-child { flex: 1; min-width: 0; }
+.legenda-item-subeixo { padding-left: 8px; }
+
 .legenda-titulo-geral {
   padding-bottom: 8px;
 }

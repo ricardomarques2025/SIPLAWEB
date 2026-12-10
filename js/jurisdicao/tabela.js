@@ -75,6 +75,8 @@ const Tabela = (function() {
         : c.campo === 'extensao_km' ? (v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
         : undefined,
       valores: c.tipo === 'lista' && c.opcoes ? c.opcoes : null,
+      // tipo/situação viram filtro do módulo (setFilter): a lista do título mostra todas as linhas, como antes
+      todasAsLinhas: !!GLOBAIS[c.campo],
       tabela: () => grade
     });
   }
@@ -113,7 +115,7 @@ const Tabela = (function() {
       title: '', field: '_geo', width: 88, headerSort: false, frozen: true, hozAlign: 'center', cssClass: 'col-acao', headerTooltip: 'Traçado',
     }, FiltroCabecalho.coluna({
       ler: d => Store.geometria(d.id) ? 'com' : 'sem', exibir: v => v, semVazio: true,
-      valores: [{ valor: 'com', rotulo: 'Com traçado' }, { valor: 'sem', rotulo: 'Sem traçado' }], tabela: () => grade
+      valores: [{ valor: 'com', rotulo: 'Com traçado' }, { valor: 'sem', rotulo: 'Sem traçado' }], todasAsLinhas: true, tabela: () => grade
     }), {
       formatter: function(cell) {
         const temGeo = !!Store.geometria(cell.getRow().getData().id);
