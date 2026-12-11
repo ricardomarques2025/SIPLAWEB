@@ -335,7 +335,10 @@
   // trecho; senão pelo ID numérico (ordem da planilha) e depois rodovia, trecho.
   function ordenarItens(itens, cfg) {
     const cmpFase = (a, z) => rankFase(chaveFase(cfg, a)) - rankFase(chaveFase(cfg, z)) || cmp(chaveFase(cfg, a), chaveFase(cfg, z));
-    const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao);
+    // 2ª ordem (11/12/2026, pedido do usuário): dentro do tipo (e da fase), a menor extensão primeiro; sem extensão no fim do tipo.
+    const ext = o => vazio(o.ext_contrato_km) || isNaN(Number(o.ext_contrato_km)) ? Infinity : Number(o.ext_contrato_km);
+    const cmpExt = (a, z) => ext(a) === ext(z) ? 0 : ext(a) - ext(z);
+    const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao) || cmpExt(a, z);
     if (cfg && cfg.ordem === 'municipio') return fasesEmSerpentina(itens.slice().sort((a, z) => cmpTipo(a, z) || cmp(a.municipio, z.municipio) ||
       cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo)), cfg);
     const num = o => /^\d+$/.test(String(o.ref || '').trim()) ? Number(o.ref) : Infinity;
