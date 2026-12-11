@@ -98,7 +98,7 @@
       // Como nos prints do caderno FUNDEINFRA de referência (11/12/2026, Downloads/mudanças de ordem; pedido do usuário):
       // colunas fixas, PROPOSTA depois da RODOVIA, sem Valor planejado e sem Previsão de conclusão; Terceira Faixa depois
       // da Pavimentação; e as obras na ordem exata dos prints (ITEM 1 a 88, pelo código da obra). Obra que não está na lista
-      // entra no fim do seu tipo, pela fase e pela proposta. (Item 44 do print está fora do lugar na folha; vale o número.)
+      // entra no fim do seu tipo, pela fase e pela proposta. (Vale a posição na folha do print: o Chapadão do Céu, nº 44 no print, vem logo depois do 37 e vira o 38.)
       colunas: ['proposta', 'ext_contrato_km', 'valor_aprovado', 'valor_contrato', 'fonte', 'contrato'],
       propostaAposRodovia: true,
       ordemIntervencao: [/duplica|capacidade/i, /paviment/i, /implanta/i, /terceira\s*faixa/i, /restaura|recupera|cbuq|micro/i,
@@ -107,7 +107,7 @@
       'OB26-00120', 'OB26-00088', 'OB26-00075', 'OB26-00085', 'OB26-00103', 'OB26-00104', 'OB26-00112', 'OB26-00100', 'OB26-00118', 'OB26-00077', 'OB26-00078',
       'OB26-00089', 'OB26-00121', 'OB26-00129', 'OB26-00130', 'OB26-00066', 'OB26-02084', 'OB26-01449', 'OB26-01465', 'OB26-01464', 'OB26-01455', 'OB26-01456',
       'OB26-01451', 'OB26-01462', 'OB26-01466', 'OB26-01474', 'OB26-01459', 'OB26-01460', 'OB26-01472', 'OB26-01448', 'OB26-01450', 'OB26-01473', 'OB26-01461',
-      'OB26-01478', 'OB26-01454', 'OB26-01476', 'OB26-01457', 'OB26-01471', 'OB26-01453', 'OB26-01467', 'OB26-01452', 'OB26-01470', 'OB26-01469', 'OB26-01458',
+      'OB26-01478', 'OB26-01454', 'OB26-01476', 'OB26-01457', 'OB26-01458', 'OB26-01471', 'OB26-01453', 'OB26-01467', 'OB26-01452', 'OB26-01470', 'OB26-01469',
       'OB26-01463', 'OB26-01468', 'OB26-01477', 'OB26-01475', 'OB26-01488', 'OB26-01447', 'OB26-01599', 'OB26-01657', 'OB26-01550', 'OB26-01598', 'OB26-01608',
       'OB26-01610', 'OB26-01609', 'OB26-01611', 'OB26-01612', 'OB26-01602', 'OB26-01662', 'OB26-01663', 'OB26-01664', 'OB26-01666', 'OB26-01665', 'OB26-01487',
       'OB26-01490', 'OB26-01489', 'OB26-01515', 'OB26-01645', 'OB26-02209', 'OB26-02210', 'OB26-01646', 'OB26-01655', 'OB26-02208', 'OB26-02211', 'OB26-02194',
@@ -354,10 +354,8 @@
   // trecho; senão pelo ID numérico (ordem da planilha) e depois rodovia, trecho.
   function ordenarItens(itens, cfg) {
     const cmpFase = (a, z) => rankFase(chaveFase(cfg, a)) - rankFase(chaveFase(cfg, z)) || cmp(chaveFase(cfg, a), chaveFase(cfg, z));
-    // 2ª ordem (11/12/2026, pedido do usuário): dentro do tipo (e da fase), a menor extensão primeiro; sem extensão no fim do tipo.
-    const ext = o => vazio(o.ext_contrato_km) || isNaN(Number(o.ext_contrato_km)) ? Infinity : Number(o.ext_contrato_km);
-    const cmpExt = (a, z) => ext(a) === ext(z) ? 0 : ext(a) - ext(z);
-    const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao) || cmpExt(a, z);
+    // (11/12/2026: a ordem pela menor extensão, pedida de manhã, foi retirada no mesmo dia; vale a ordem dos prints.)
+    const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao);
     // Ordem fixa (FUNDEINFRA, 11/12/2026): tipo na ordem da origem; dentro do tipo, a posição na lista; fora da lista, no fim do tipo.
     if (cfg && cfg.ordemFixa) {
       const pos = o => { const i = cfg.ordemFixa.indexOf(o.codigo); return i < 0 ? Infinity : i; };
