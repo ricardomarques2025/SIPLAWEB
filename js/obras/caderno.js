@@ -95,6 +95,24 @@
       // da DPJ com valor aprovado e do contrato nas planilhas (nos outros cadernos a DPJ segue sem esses valores).
       status: { titulo: 'STATUS', valor: o => o.status_fundeinfra || o.status },
       valoresDpj: true,
+      // Como nos prints do caderno FUNDEINFRA de referência (11/12/2026, Downloads/mudanças de ordem; pedido do usuário):
+      // colunas fixas, PROPOSTA depois da RODOVIA, sem Valor planejado e sem Previsão de conclusão; Terceira Faixa depois
+      // da Pavimentação; e as obras na ordem exata dos prints (ITEM 1 a 88, pelo código da obra). Obra que não está na lista
+      // entra no fim do seu tipo, pela fase e pela proposta. (Item 44 do print está fora do lugar na folha; vale o número.)
+      colunas: ['proposta', 'ext_contrato_km', 'valor_aprovado', 'valor_contrato', 'fonte', 'contrato'],
+      propostaAposRodovia: true,
+      ordemIntervencao: [/duplica|capacidade/i, /paviment/i, /implanta/i, /terceira\s*faixa/i, /restaura|recupera|cbuq|micro/i,
+        /oae|ponte|viaduto|passarela|passagem/i, /bueiro|oac/i],
+      ordemFixa: [
+      'OB26-00120', 'OB26-00088', 'OB26-00075', 'OB26-00085', 'OB26-00103', 'OB26-00104', 'OB26-00112', 'OB26-00100', 'OB26-00118', 'OB26-00077', 'OB26-00078',
+      'OB26-00089', 'OB26-00121', 'OB26-00129', 'OB26-00130', 'OB26-00066', 'OB26-02084', 'OB26-01449', 'OB26-01465', 'OB26-01464', 'OB26-01455', 'OB26-01456',
+      'OB26-01451', 'OB26-01462', 'OB26-01466', 'OB26-01474', 'OB26-01459', 'OB26-01460', 'OB26-01472', 'OB26-01448', 'OB26-01450', 'OB26-01473', 'OB26-01461',
+      'OB26-01478', 'OB26-01454', 'OB26-01476', 'OB26-01457', 'OB26-01471', 'OB26-01453', 'OB26-01467', 'OB26-01452', 'OB26-01470', 'OB26-01469', 'OB26-01458',
+      'OB26-01463', 'OB26-01468', 'OB26-01477', 'OB26-01475', 'OB26-01488', 'OB26-01447', 'OB26-01599', 'OB26-01657', 'OB26-01550', 'OB26-01598', 'OB26-01608',
+      'OB26-01610', 'OB26-01609', 'OB26-01611', 'OB26-01612', 'OB26-01602', 'OB26-01662', 'OB26-01663', 'OB26-01664', 'OB26-01666', 'OB26-01665', 'OB26-01487',
+      'OB26-01490', 'OB26-01489', 'OB26-01515', 'OB26-01645', 'OB26-02209', 'OB26-02210', 'OB26-01646', 'OB26-01655', 'OB26-02208', 'OB26-02211', 'OB26-02194',
+      'OB26-01647', 'OB26-01649', 'OB26-01648', 'OB26-02199', 'OB26-02200', 'OB26-02201', 'OB26-02195', 'OB26-01650', 'OB26-02197', 'OB26-02196', 'OB26-01660'
+      ],
       fase:{ titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       // Capítulos e tabelas pelo campo Status Fundeinfra (08/12/2026, como no Caderno Fundeinfra de 08/12/2026 da DPL),
@@ -293,11 +311,12 @@
   // (Antes, 07/12: OAC, Duplicação, Terceira Faixa, OAE, Pavimentação, Implantação, Restauração, pelas cores do PDF de 26/11.)
   const ORDEM_INTERVENCAO = [/duplica|capacidade/i, /terceira\s*faixa/i, /paviment/i, /implanta/i, /restaura|recupera|cbuq|micro/i,
     /oae|ponte|viaduto|passarela|passagem/i, /bueiro|oac/i];
-  function grupoIntervencao(o) {
+  function grupoIntervencao(o, ordem) {
+    const O = ordem || ORDEM_INTERVENCAO;   // ordem própria da origem (cfg.ordemIntervencao, FUNDEINFRA 11/12/2026)
     const t = String(o.intervencao || '').trim();
-    if (!t) return ORDEM_INTERVENCAO.length + 1;
-    const i = ORDEM_INTERVENCAO.findIndex(r => r.test(t));
-    return i < 0 ? ORDEM_INTERVENCAO.length : i;
+    if (!t) return O.length + 1;
+    const i = O.findIndex(r => r.test(t));
+    return i < 0 ? O.length : i;
   }
   // Fase dentro do tipo de intervenção (08/12/2026): primeiro Obra, depois Integrada. Mas a fase continua de um tipo para
   // o seguinte: se o tipo anterior terminou em Integrada, o próximo começa pelas Integradas (ex.: ITEM 7 Duplicação
@@ -339,6 +358,13 @@
     const ext = o => vazio(o.ext_contrato_km) || isNaN(Number(o.ext_contrato_km)) ? Infinity : Number(o.ext_contrato_km);
     const cmpExt = (a, z) => ext(a) === ext(z) ? 0 : ext(a) - ext(z);
     const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao) || cmpExt(a, z);
+    // Ordem fixa (FUNDEINFRA, 11/12/2026): tipo na ordem da origem; dentro do tipo, a posição na lista; fora da lista, no fim do tipo.
+    if (cfg && cfg.ordemFixa) {
+      const pos = o => { const i = cfg.ordemFixa.indexOf(o.codigo); return i < 0 ? Infinity : i; };
+      const dif = (a, z) => pos(a) === pos(z) ? 0 : pos(a) - pos(z);
+      return itens.slice().sort((a, z) => (grupoIntervencao(a, cfg.ordemIntervencao) - grupoIntervencao(z, cfg.ordemIntervencao)) || dif(a, z) ||
+        cmpFase(a, z) || cmp(a.proposta, z.proposta) || cmp(a.codigo, z.codigo));
+    }
     if (cfg && cfg.ordem === 'municipio') return fasesEmSerpentina(itens.slice().sort((a, z) => cmpTipo(a, z) || cmp(a.municipio, z.municipio) ||
       cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo)), cfg);
     const num = o => /^\d+$/.test(String(o.ref || '').trim()) ? Number(o.ref) : Infinity;
@@ -503,10 +529,12 @@
     const tem = campo => fixas ? fixas.indexOf(campo) >= 0 : itens.some(o => !vazio(o[campo]));
     const cfg = org.cfg;
     const cols = [{ t: 'ITEM', v: o => num(o), w: 3.6 }];
-    if (tem('proposta')) cols.push({ t: 'PROPOSTA', v: o => o.proposta, w: 6, classe: 'cod' });
+    const colProposta = { t: 'PROPOSTA', v: o => o.proposta, w: 6, classe: 'cod' };
+    if (tem('proposta') && !cfg.propostaAposRodovia) cols.push(colProposta);
     if (cfg.fase) cols.push({ t: cfg.fase.titulo, v: cfg.fase.valor, w: 7 });
     else cols.push({ t: 'ETAPA', v: o => o.etapa, w: 7 });
     cols.push({ t: 'RODOVIA', v: o => o.rodovia, w: 6.5 });
+    if (tem('proposta') && cfg.propostaAposRodovia) cols.push(colProposta);   // FUNDEINFRA: como nos prints (11/12/2026)
     cols.push({ t: 'INTERVENÇÃO', v: o => o.intervencao, w: 9 });
     cols.push({ t: cfg.trecho || 'DESCRIÇÃO', v: o => o.descricao, w: 20, classe: 'esq' });   // 26 → 20: espaço do CONTRATO e dos valores (11/12/2026)
     if (!CONFIG_ORIGEM[org.codigo] && tem('municipio')) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 11 });
@@ -662,7 +690,7 @@
         lin(tituloAprovado, fmtReais(somaV(itens, aprovado))) + lin('VALOR TOTAL CONTRATADO', fmtReais(somaV(itens, total))) +
         '</tbody></table>');
       const ivs = Array.from(new Set(itens.map(o => o.intervencao || '-')))
-        .sort((a, z) => (grupoIntervencao({ intervencao: a === '-' ? '' : a }) - grupoIntervencao({ intervencao: z === '-' ? '' : z })) || cmp(a, z));
+        .sort((a, z) => (grupoIntervencao({ intervencao: a === '-' ? '' : a }, org.cfg.ordemIntervencao) - grupoIntervencao({ intervencao: z === '-' ? '' : z }, org.cfg.ordemIntervencao)) || cmp(a, z));
       const tr = (rot, sub, classe) => { const i = itens.filter(sub); return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><th>' + rot + '</th>' +
         '<td>' + i.length + '</td><td>' + fmtKmTabela(somaKm(i)) + '</td><td>' + fmtReais(somaV(i, aprovado)) + '</td><td>' + fmtReais(somaV(i, total)) + '</td></tr>'; };
       blocos.push('<table class="ob-tabela ob-resumo ob-resumo-situacao-iv"><thead><tr>' +
@@ -915,7 +943,7 @@
           if (!tem('planilhas') && !tem('pranchas')) return;
           const fTit = marcar(montarTituloSecao(is === 0 ? nc + ' ' + c.titulo : null, s.titulo ? ns + ' ' + s.titulo : null), is === 0 ? lCap : null);
           if (lSec) folhasNumeradas[folhasNumeradas.length - 1].linha2 = lSec;
-          if (tem('planilhas')) montarPlanilha(c.planilhaPelaSecao && s.titulo ? s.titulo : c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens, s.colunas)).forEach(f => marcar(f));
+          if (tem('planilhas')) montarPlanilha(c.planilhaPelaSecao && s.titulo ? s.titulo : c.planilha + (s.titulo ? ' (' + s.titulo + ')' : ''), s.itens, colunasPlanilha(org, s.itens, s.colunas || org.cfg.colunas)).forEach(f => marcar(f));
           if (tem('pranchas')) {
             s.itens.filter(temDesenho).forEach(function(o) {
               const vaga = novaFolha('prancha prancha-pendente');
