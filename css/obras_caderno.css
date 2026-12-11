@@ -9,16 +9,18 @@
 .tabela-rodape col.c-id { width: 10mm; }
 .tabela-rodape col.c-rod { width: 18mm; }
 .tabela-rodape col.c-int { width: 24mm; }
-.tabela-rodape col.c-tre { width: 63mm; }
+.tabela-rodape col.c-tre { width: 55mm; }
 .tabela-rodape col.c-ext { width: 15mm; }
 .tabela-rodape col.c-sta { width: 30mm; }
 .tabela-rodape col.c-fon { width: 20mm; }
 .tabela-rodape col.c-pro { width: 27mm; }
-.tabela-rodape col.c-con { width: 18mm; }
+.tabela-rodape col.c-con { width: 26mm; }   /* 18 → 26 e trecho 63 → 55 (11/12/2026): "174/2021-GOINFRA" quebrava */
 /* Valor do projeto (30/11/2026): entra depois do STATUS quando a obra tem valor; trecho e status cedem o espaço. */
 .tabela-rodape col.c-val { width: 26mm; }
-.tabela-rodape.com-valor col.c-tre { width: 41mm; }
-.tabela-rodape.com-valor col.c-sta { width: 26mm; }
+.tabela-rodape.com-valor col.c-tre { width: 39mm; }
+.tabela-rodape.com-valor col.c-sta { width: 24mm; }
+.tabela-rodape.com-valor col.c-int { width: 22mm; }
+.tabela-rodape.com-valor col.c-fon { width: 18mm; }
 .tabela-rodape th { font-size: 6.6pt; }
 .tabela-rodape td:nth-child(1), .tabela-rodape td:nth-child(5), .tabela-rodape td:nth-child(8) { white-space: nowrap; }
 /* Rodapé das obras da DOR (07/12/2026, 13 colunas como no caderno da GOINFRA de 26/11/2026): títulos quebram a linha;
@@ -84,6 +86,8 @@
 .ob-logo { position: absolute; right: 13mm; top: 3.5mm; height: 13mm; }
 .ob-h1 { margin: 0 0 4mm; color: #00a863; font-size: 18pt; font-weight: 700; }
 .ob-titulo-tabela { margin: 2mm 0 2mm; color: #00a863; font-size: 10.5pt; font-weight: 700; }
+/* Folha de continuação da planilha (sem título): a tabela começa abaixo do logo (11/12/2026; antes o logo cobria o cabeçalho). */
+.ob-planilha .ob-corpo > .ob-tabela:first-child { margin-top: 5mm; }
 
 /* Planilha */
 .ob-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.2pt; }
@@ -96,6 +100,9 @@
   line-height: 1.2; overflow-wrap: anywhere;
 }
 .ob-tabela td.esq { text-align: center; }
+/* 11/12/2026: valores e extensão nunca quebram ("R$ 113.040.000,0|0"); códigos (processo, contrato, proposta) só quebram em - ou / */
+.ob-tabela td.num { white-space: nowrap; }
+.ob-tabela td.cod { overflow-wrap: normal; }
 /* Total: branco na planilha (como no caderno da GOINFRA de 26/11/2026, onde o cinza é de OAC/OAE); cinza nos quadros do resumo */
 .ob-tabela tr.total td, .ob-tabela tr.total th { background: #fff; font-weight: 700; padding: 1.4mm 0.7mm; }
 .ob-tabela tr.total td.ob-total-valor { white-space: nowrap; font-size: 5.6pt; padding-left: 0.3mm; padding-right: 0.3mm; }   /* total sem quebrar (08/12/2026) */

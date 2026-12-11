@@ -310,6 +310,14 @@ var CadernoMapa = (function() {
     for (let pt = 7.5; tabela.offsetHeight > alvo && pt > 5.5; pt -= 0.25) {
       celulas.forEach(td => { td.style.fontSize = (pt - 0.25) + 'pt'; });
     }
+    // Nem em 5,5 pt (11/12/2026: descrições da DMA com vários itens passavam da folha): corta a célula mais longa
+    // com reticências até caber; o texto inteiro fica na dica (title).
+    for (let n = 0; tabela.offsetHeight > alvo && n < 400; n++) {
+      const td = Array.from(celulas).sort((a, z) => z.textContent.length - a.textContent.length)[0];
+      if (!td || td.textContent.length < 20) break;
+      if (!td.title) td.title = td.textContent;
+      td.textContent = td.textContent.replace(/…$/, '').split(' ').slice(0, -1).join(' ').replace(/[\s,;:.\/-]+$/, '') + '…';
+    }
   }
 
   // ---------- Grade de coordenadas ----------

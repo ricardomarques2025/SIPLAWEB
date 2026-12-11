@@ -59,6 +59,8 @@ body {
   .barra-caderno { display: none; }
   #paginas { padding: 0; gap: 0; display: block; }
   .folha { box-shadow: none; page-break-after: always; break-after: page; }
+  /* Última folha sem quebra depois (11/12/2026): o PDF saía com uma página em branco no fim. */
+  .folha:last-child { page-break-after: auto; break-after: auto; }
 }
 
 /* ---------- Prancha ---------- */

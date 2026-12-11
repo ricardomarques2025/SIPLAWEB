@@ -418,6 +418,9 @@
 
   // Titulo em duas linhas equilibradas, como "OBRAS / RODOVIÁRIAS" nos cadernos da GOINFRA.
   function duasLinhas(texto) {
+    // "OBRAS · DPL" (origem sem título próprio): quebra no ponto, sem ele ("OBRAS" / "DPL"; antes saía "· DPL").
+    const partes = String(texto || '').split(/\s+·\s+/);
+    if (partes.length === 2) return esc(partes[0].trim()) + '<br>' + esc(partes[1].trim());
     const p = String(texto || '').trim().split(/\s+/);
     if (p.length < 2) return esc(texto);
     let melhor = 1, dif = Infinity;
@@ -497,22 +500,22 @@
     const tem = campo => fixas ? fixas.indexOf(campo) >= 0 : itens.some(o => !vazio(o[campo]));
     const cfg = org.cfg;
     const cols = [{ t: 'ITEM', v: o => num(o), w: 3.6 }];
-    if (tem('proposta')) cols.push({ t: 'PROPOSTA', v: o => o.proposta, w: 6 });
+    if (tem('proposta')) cols.push({ t: 'PROPOSTA', v: o => o.proposta, w: 6, classe: 'cod' });
     if (cfg.fase) cols.push({ t: cfg.fase.titulo, v: cfg.fase.valor, w: 7 });
     else cols.push({ t: 'ETAPA', v: o => o.etapa, w: 7 });
     cols.push({ t: 'RODOVIA', v: o => o.rodovia, w: 6.5 });
     cols.push({ t: 'INTERVENÇÃO', v: o => o.intervencao, w: 9 });
-    cols.push({ t: cfg.trecho || 'DESCRIÇÃO', v: o => o.descricao, w: 26, classe: 'esq' });
+    cols.push({ t: cfg.trecho || 'DESCRIÇÃO', v: o => o.descricao, w: 20, classe: 'esq' });   // 26 → 20: espaço do CONTRATO e dos valores (11/12/2026)
     if (!CONFIG_ORIGEM[org.codigo] && tem('municipio')) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 11 });
-    if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true });
+    if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true, classe: 'num' });
     cols.push(cfg.status ? { t: cfg.status.titulo, v: cfg.status.valor, w: 10 } : { t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
-    if (tem('valor_projeto')) cols.push({ t: 'VALOR PLANEJADO', v: o => fmtReais(o.valor_projeto), w: 9, soma: 'valor_projeto' });
-    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: cfg.tituloAprovado || 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 9, soma: 'valor_aprovado' });
-    if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 9, soma: 'valor_contrato' });
+    if (tem('valor_projeto')) cols.push({ t: 'VALOR PLANEJADO', v: o => fmtReais(o.valor_projeto), w: 11, soma: 'valor_projeto', classe: 'num' });
+    if (cfg.valores !== false && tem('valor_aprovado')) cols.push({ t: cfg.tituloAprovado || 'VALOR APROVADO', v: o => fmtReais(o.valor_aprovado), w: 11, soma: 'valor_aprovado', classe: 'num' });
+    if (cfg.valores !== false && tem('valor_contrato')) cols.push({ t: 'VALOR DO CONTRATO', v: o => fmtReais(o.valor_contrato), w: 11, soma: 'valor_contrato', classe: 'num' });   // valores 9 → 11 e sem quebrar (11/12/2026): "R$ 113.040.000,0|0"
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
-    cols.push({ t: 'PROCESSO', v: o => o.sei, w: 10.5 });
-    if (tem('contrato')) cols.push({ t: 'CONTRATO', v: o => o.contrato, w: 7.5 });
+    cols.push({ t: 'PROCESSO', v: o => o.sei, w: 10.5, classe: 'cod' });
+    if (tem('contrato')) cols.push({ t: 'CONTRATO', v: o => o.contrato, w: 10.5, classe: 'cod' });   // 7.5 → 10: "001-1115/2024-GSE" quebrava em 2 linhas (11/12/2026)
     if (tem('conclusao')) cols.push({ t: 'PREVISÃO DE CONCLUSÃO', v: o => o.conclusao, w: 7 });
     const soma = cols.reduce((s, c) => s + c.w, 0);
     cols.forEach(c => { c.pct = (100 * c.w / soma).toFixed(2) + '%'; });
@@ -563,7 +566,15 @@
     });
     fecharVazias();
     tr.innerHTML = html;
-    por(tr);
+    // TOTAL não fica sozinho numa folha (11/12/2026): se não couber, a última obra desce junto com ele.
+    corpo.appendChild(tr);
+    if (tr.getBoundingClientRect().bottom > limite) {
+      const ultima = tr.previousElementSibling;
+      tr.remove();
+      if (ultima && corpo.children.length > 1) { ultima.remove(); nova(); corpo.appendChild(ultima); }
+      else nova();
+      corpo.appendChild(tr);
+    }
     return folhas;
   }
 
@@ -730,9 +741,9 @@
   function rodapeDor(tabela, o) {
     const v = x => vazio(x) ? '-' : x;
     const cols = [['ID', 3, num(o)], ['PROPOSTA', 6.5, v(o.proposta)], ['FASE', 6.5, v(CONFIG_ORIGEM.DOR.fase.valor(o))],
-      ['RODOVIA', 7, v(o.rodovia)], ['INTERVENÇÃO', 8.5, v(o.intervencao)], ['DESCRIÇÃO', 18.5, v(o.descricao)],
+      ['RODOVIA', 7, v(o.rodovia)], ['INTERVENÇÃO', 8.5, v(o.intervencao)], ['DESCRIÇÃO', 15.5, v(o.descricao)],
       ['EXTENSÃO (Km)', 6, v(fmtKm(o.ext_contrato_km))], ['STATUS', 8, v(o.status)], ['VALOR APROVADO', 11, fmtReais(o.valor_aprovado)],
-      ['VALOR TOTAL', 11, fmtReais(o.valor_contrato)], ['FONTE', 7.5, v(o.fonte)], ['PROCESSO', 11, v(o.sei)], ['CONTRATO', 8, v(o.contrato)]];
+      ['VALOR TOTAL', 11, fmtReais(o.valor_contrato)], ['FONTE', 7.5, v(o.fonte)], ['PROCESSO', 11, v(o.sei)], ['CONTRATO', 11, v(o.contrato)]]   // CONTRATO 8 → 11 e DESCRIÇÃO 18,5 → 15,5 (11/12/2026): o nº do contrato quebrava em 3 linhas;
     const soma = cols.reduce((s, c) => s + c[1], 0);
     tabela.classList.remove('com-valor');
     tabela.classList.add('rodape-dor');
@@ -747,6 +758,15 @@
     const q = sel => folha.querySelector(sel);
 
     q('.titulo-mapa').textContent = [o.rodovia, o.descricao].filter(Boolean).join(', ');
+    // Título longo (11/12/2026): a letra diminui até caber na caixa (antes passava da caixa sobre o mapa).
+    const tit = q('.titulo-mapa');
+    for (let tam = 13.5; tit.scrollHeight > tit.clientHeight + 1 && tam > 8; ) { tam -= 0.5; tit.style.fontSize = tam + 'pt'; }
+    // Ainda maior (descrições da DMA com vários itens): corta no fim com reticências.
+    if (tit.scrollHeight > tit.clientHeight + 1) {
+      tit.title = tit.textContent;
+      const palavras = tit.textContent.split(' ');
+      while (palavras.length > 3 && tit.scrollHeight > tit.clientHeight + 1) { palavras.pop(); tit.textContent = palavras.join(' ').replace(/[\s,;:.\/-]+$/, '') + '…'; }
+    }
     q('.legenda').innerHTML = legendaHTML();
     q('.tabela-rodape th:nth-child(4)').textContent = (CONFIG_ORIGEM[o.origem] || {}).trecho || 'DESCRIÇÃO';
     // Valor do projeto (30/11/2026): coluna depois do STATUS, só quando a obra tem o valor (DPL, DPJ).
@@ -900,7 +920,9 @@
               // Índice só com os títulos (08/12/2026): a prancha não vira linha do índice.
               const l = { nivel: 'item', num: num(o), texto: [o.rodovia, o.descricao].filter(Boolean).join(' · ') };
               const item = { o: o, vaga: vaga };
-              marcar(vaga, l).item = item;
+              // O número vai na entrada da lista (antes ia na folha e os mapas saíam sem número; corrigido 11/12/2026).
+              marcar(vaga, l);
+              folhasNumeradas[folhasNumeradas.length - 1].item = item;
               fila.push(item);
             });
           }
