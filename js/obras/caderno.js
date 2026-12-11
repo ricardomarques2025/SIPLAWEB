@@ -48,6 +48,17 @@
   const CONFIG_ORIGEM = {
     DOR: {
       titulo: 'OBRAS RODOVIÁRIAS',
+      // Ordem das linhas da planilha da DOR (prints de 11/12/2026, Downloads/mudança dor; pedido do usuário): vale a posição
+      // na folha (no print os IDs 21–23 e 64 estão fora de sequência; o ITEM sai corrido). Obra nova: depois da última do seu tipo.
+      ordemFixa: [
+      'OB26-01430', 'OB26-01428', 'OB26-01426', 'OB26-01425', 'OB26-01424', 'OB26-01429', 'OB26-01480', 'OB26-01436', 'OB26-01439', 'OB26-01435',
+      'OB26-01438', 'OB26-01437', 'OB26-01485', 'OB26-01444', 'OB26-01442', 'OB26-01443', 'OB26-01445', 'OB26-01440', 'OB26-01441', 'OB26-01432',
+      'OB26-01421', 'OB26-01423', 'OB26-01422', 'OB26-01434', 'OB26-01431', 'OB26-01433', 'OB26-01630', 'OB26-01446', 'OB26-01450', 'OB26-01449',
+      'OB26-01465', 'OB26-01464', 'OB26-01466', 'OB26-01451', 'OB26-01460', 'OB26-01472', 'OB26-01459', 'OB26-01474', 'OB26-01462', 'OB26-01456',
+      'OB26-01455', 'OB26-01461', 'OB26-01473', 'OB26-01471', 'OB26-01488', 'OB26-01454', 'OB26-01457', 'OB26-01458', 'OB26-01453', 'OB26-01468',
+      'OB26-01470', 'OB26-01467', 'OB26-01463', 'OB26-01452', 'OB26-01469', 'OB26-01447', 'OB26-01448', 'OB26-01478', 'OB26-01477', 'OB26-01476',
+      'OB26-01475', 'OB26-01479', 'OB26-01486', 'OB26-01481', 'OB26-01484', 'OB26-01483', 'OB26-01482', 'OB26-01489', 'OB26-01490', 'OB26-01487'
+      ],
       fase: { titulo: 'FASE', valor: o => o.fase || String(o.modalidade || '').replace(/^Obra Integrada$/, 'Integrada') },
       trecho: 'TRECHO',
       capitulos: [
@@ -357,11 +368,20 @@
     // (11/12/2026: a ordem pela menor extensão, pedida de manhã, foi retirada no mesmo dia; vale a ordem dos prints.)
     const cmpTipo = (a, z) => (grupoIntervencao(a) - grupoIntervencao(z)) || cmpFase(a, z) || cmp(a.intervencao, z.intervencao);
     // Ordem fixa (FUNDEINFRA, 11/12/2026): tipo na ordem da origem; dentro do tipo, a posição na lista; fora da lista, no fim do tipo.
+    // A posição na lista manda (DOR: a folha não agrupa os tipos, ex.: OAE, OAC, OAE). Obra fora da lista entra depois da última
+    // do seu tipo (sem nenhuma do tipo: antes do primeiro tipo seguinte), pela fase e pela proposta.
     if (cfg && cfg.ordemFixa) {
-      const pos = o => { const i = cfg.ordemFixa.indexOf(o.codigo); return i < 0 ? Infinity : i; };
-      const dif = (a, z) => pos(a) === pos(z) ? 0 : pos(a) - pos(z);
-      return itens.slice().sort((a, z) => (grupoIntervencao(a, cfg.ordemIntervencao) - grupoIntervencao(z, cfg.ordemIntervencao)) || dif(a, z) ||
-        cmpFase(a, z) || cmp(a.proposta, z.proposta) || cmp(a.codigo, z.codigo));
+      const pos = new Map(cfg.ordemFixa.map((c, i) => [c, i]));
+      const g = o => grupoIntervencao(o, cfg.ordemIntervencao);
+      const saida = itens.filter(o => pos.has(o.codigo)).sort((a, z) => pos.get(a.codigo) - pos.get(z.codigo));
+      itens.filter(o => !pos.has(o.codigo)).sort((a, z) => g(a) - g(z) || cmpFase(a, z) || cmp(a.proposta, z.proposta) || cmp(a.codigo, z.codigo))
+        .forEach(function(o) {
+          let k = -1;
+          saida.forEach((x, i) => { if (g(x) === g(o)) k = i; });
+          if (k < 0) { const j = saida.findIndex(x => g(x) > g(o)); k = (j < 0 ? saida.length : j) - 1; }
+          saida.splice(k + 1, 0, o);
+        });
+      return saida;
     }
     if (cfg && cfg.ordem === 'municipio') return fasesEmSerpentina(itens.slice().sort((a, z) => cmpTipo(a, z) || cmp(a.municipio, z.municipio) ||
       cmp(a.rodovia, z.rodovia) || cmp(a.descricao, z.descricao) || cmp(a.codigo, z.codigo)), cfg);
