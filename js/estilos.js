@@ -268,12 +268,12 @@ const REGRAS_ESTILO = [
   ];
 
   const OAE_LEGENDA_INFO = {
-    1: { cor: '#00ffff', titulo: 'Eixo 1', desc: 'Manutenção e restauração de pontes em rodovias pavimentadas' },
-    2: { cor: '#ffff00', titulo: 'Eixo 2', desc: 'GPP - Programa Goiás de Ponta a Ponte' },
+    1: { cor: '#00ffff', titulo: 'Eixo 1', desc: 'Manutenção de OAE em rodovias estaduais pavimentadas' },
+    2: { cor: '#ffff00', titulo: 'Eixo 2', desc: 'GPP – Goiás de Ponta a Ponte' },
     3: { cor: '#ff0000', titulo: 'Eixo 3', desc: 'Obras firmadas em parcerias com entes externos' },
-    4: { cor: '#2f80ed', titulo: 'Eixo 4', desc: 'Novas Obras Estaduais' },
-    5: { cor: '#00ff00', titulo: 'Eixo 5', desc: 'GME - Programa Goiás em Movimento Estruturas' },
-    6: { cor: '#ff4dc4', titulo: 'Eixo 6', desc: 'GMK - Programa Goiás em Movimento Kalunga' },
+    4: { cor: '#2f80ed', titulo: 'Eixo 4', desc: 'Novas obras estaduais' },
+    5: { cor: '#00ff00', titulo: 'Eixo 5', desc: 'GME – Goiás em Movimento Estruturas' },
+    6: { cor: '#ff4dc4', titulo: 'Eixo 6', desc: 'GMK – Goiás em Movimento Kalungas' },
     100: { cor: '#8B5A00', titulo: 'Bueiro', desc: '' },
     101: { cor: '#999999', titulo: 'Viaduto', desc: '' }
   };
@@ -554,14 +554,14 @@ const REGRAS_ESTILO = [
     TARE: 'TARE – Termo de Acordo de Regime Especial: obras da DOR e da DPJ com recurso TARE',
     DOC: 'DOC – Diretoria de Obras Civis',
     DSV: 'DSV – Diretoria de Segurança Viária',
-    GME: 'GME – Programa Goiás em Movimento Estruturas: OACs em rodovias municipais não pavimentadas (Eixo 5 do PGE)',
-    GMK: 'GMK – Programa Goiás em Movimento Kalunga: OAEs e OACs em rodovias municipais na Comunidade Kalunga (Eixo 6 do PGE)',
+    GME: 'Eixo 5 do PGE: GME – Goiás em Movimento Estruturas',
+    GMK: 'Eixo 6 do PGE: GMK – Goiás em Movimento Kalungas',
     GMM: 'GMM – Goiás em Movimento: Municípios',
     GMP: 'GMP – Goiás em Movimento: Patrulhas',
-    PGE1: 'PGE1 – Manutenção OAE: manutenção e restauração de pontes em rodovias pavimentadas (Eixo 1 do PGE)',
-    GPP: 'GPP – Programa Goiás de Ponta a Ponte: construção e manutenção de estruturas em rodovias não pavimentadas (Eixo 2 do PGE)',
-    PGE3: 'PGE3 – Obras com Parcerias: obras firmadas em parcerias com entes externos (Eixo 3 do PGE)',
-    PGE4: 'PGE4 – Novas Obras Estaduais: Plano de Obras GOINFRA, Substituição de Balsas e Passagens de Fauna (Eixo 4 do PGE)'
+    PGE1: 'Eixo 1 do PGE: Manutenção de OAE em rodovias estaduais pavimentadas',
+    GPP: 'Eixo 2 do PGE: GPP – Goiás de Ponta a Ponte',
+    PGE3: 'Eixo 3 do PGE: Obras firmadas em parcerias com entes externos',
+    PGE4: 'Eixo 4 do PGE: Novas obras estaduais'
   };
   window.DESCRICAO_ORIGENS = DESCRICAO_ORIGENS;
 

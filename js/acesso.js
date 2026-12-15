@@ -353,13 +353,18 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-15.03';
+  var VERSAO_SITE = '2026-12-15.04';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.41', '15/12/2026', [
+      'Eixos do Programa de Gestão de Estruturas com os nomes do PGE em todo o site: seletor de origem da tabela ("Eixo 5: GME – Goiás em Movimento Estruturas"...), títulos da legenda, legenda das placas e dica dos botões (Eixo 1: Manutenção de OAE em rodovias estaduais pavimentadas; Eixo 2: GPP – Goiás de Ponta a Ponte; Eixo 3: Obras firmadas em parcerias com entes externos; Eixo 4: Novas obras estaduais; Eixo 5: GME – Goiás em Movimento Estruturas; Eixo 6: GMK – Goiás em Movimento Kalungas).'
+    ], [
+      'Os eixos do PGE aparecem com os nomes oficiais na tabela e na legenda.'
+    ]],
     ['3.40', '15/12/2026', [
       'Programa de Gestão de Estruturas: a tela "Nova estrutura" agora tem todos os campos da tabela, nas seções pedidas pelo PGE: Caracterização do objeto (eixo, subeixo só no Eixo 4, estrutura existente, estrutura prevista, descrição, curso d\'água, latitude/longitude, rodovia, SRE, município, regional, extensão, altura, largura, área), Planejamento (lote, fase, observação da fase, custo estimado, recurso), Informações de projeto e Informações de obra (datas da O.S., valores, processos SEI, contratos, convênio, SISLOG, inclusão no PGE, avanço físico). Obrigatórios: eixo, estrutura existente, estrutura prevista, latitude, longitude, rodovia, município e fase. Saiu "Vincular ao contrato".',
       'Campo novo "Estrutura existente" (Ponte, Ponte de concreto, Ponte de madeira, Ponte mista, Viaduto, Bueiro, Passagem molhada, Não identificado), também na tabela do PGE e nas Listas de valores do Painel; as estruturas já cadastradas ficaram com "Não identificado". A "Estrutura prevista" continua como estava.',
@@ -923,7 +928,13 @@ var Acesso = (function() {
     PGE: {
       nome: 'Programa de Gestão de Estruturas',
       origens: ['PGE1', 'GPP', 'PGE3', 'PGE4', 'GME', 'GMK'],
-      eixos: { PGE1: 1, GPP: 2, PGE3: 3, PGE4: 4, GME: 5, GMK: 6 }
+      eixos: { PGE1: 1, GPP: 2, PGE3: 3, PGE4: 4, GME: 5, GMK: 6 },
+      // Nomes dos eixos como o PGE escreveu no PDF "Campos PGE - SIPLAWEB" (15/12/2026): cadastro, seletor da tabela.
+      nomesEixos: {
+        PGE1: 'Manutenção de OAE em rodovias estaduais pavimentadas', GPP: 'GPP – Goiás de Ponta a Ponte',
+        PGE3: 'Obras firmadas em parcerias com entes externos', PGE4: 'Novas obras estaduais',
+        GME: 'GME – Goiás em Movimento Estruturas', GMK: 'GMK – Goiás em Movimento Kalungas'
+      }
     }
   };
   function ehGrupoOrigens(area) { return Object.prototype.hasOwnProperty.call(GRUPOS_ORIGENS, area); }

@@ -221,7 +221,12 @@ var ObrasPainel = (function() {
       return Acesso.podeVer(g) && Acesso.origensDoGrupo(g).some(function(o) { return ligadas.indexOf(o) !== -1; });
     });
   }
-  function rotuloOrigem(o) { return Acesso.ehGrupoOrigens(o) ? o + ' – ' + Acesso.gruposOrigens[o].nome + ' (todos os eixos)' : o; }
+  // Eixos do PGE com o número e o nome (15/12/2026): "Eixo 5: GME – Goiás em Movimento Estruturas"
+  function rotuloOrigem(o) {
+    if (Acesso.ehGrupoOrigens(o)) return o + ' – ' + Acesso.gruposOrigens[o].nome + ' (todos os eixos)';
+    var G = Acesso.gruposOrigens.PGE;
+    return G.eixos[o] ? 'Eixo ' + G.eixos[o] + ': ' + G.nomesEixos[o] : o;
+  }
   function preencherSeletorOrigem() {
     var lista = origensAtivas();
     lista = lista.concat(gruposAtivos(lista));
@@ -1132,7 +1137,7 @@ var ObrasPainel = (function() {
     // Grupo (PGE): o EIXO escolhido define a origem da obra; nas origens da planilha, o CÓDIGO dela vem junto.
     var G = Acesso.gruposOrigens[ORIGEM];
     var eixo = G ? '<div class="campo"><label>EIXO</label><select name="eixo" required><option value=""></option>' +
-      G.origens.map(function(o) { return '<option value="' + o + '">' + G.eixos[o] + ' – ' + esc(((window.DESCRICAO_ORIGENS || {})[o] || o).split(':')[0]) + '</option>'; }).join('') + '</select></div>' : '';
+      G.origens.map(function(o) { return '<option value="' + o + '">Eixo ' + G.eixos[o] + ': ' + esc((G.nomesEixos || {})[o] || o) + '</option>'; }).join('') + '</select></div>' : '';
     var planilha = ehOrigemPlanilhaPge(ORIGEM);
     $('obrDlgNova').classList.toggle('obr-nova-estrutura', planilha);
     if (planilha) return abrirNovaEstrutura(l, G, opcoes);
@@ -1160,11 +1165,7 @@ var ObrasPainel = (function() {
   var ESTRUTURAS_PGE = ['Ponte', 'Bueiro', 'Ponte/bueiro', 'Viaduto'];
   var INTERV_ESTRUTURA = { Bueiro: 'OAC', Ponte: 'OAE', Viaduto: 'OAE', 'Ponte/bueiro': 'OAE / OAC' };
   var SUBEIXOS_PGE = { PGE4: ['Plano de Obras GOINFRA', 'Substituição de Balsas', 'Passagens de Fauna'] };
-  var NOMES_EIXOS_PGE = {
-    PGE1: 'Manutenção de OAE em rodovias estaduais pavimentadas', GPP: 'GPP – Goiás de Ponta a Ponte',
-    PGE3: 'Obras firmadas em parcerias com entes externos', PGE4: 'Novas obras estaduais',
-    GME: 'GME – Goiás em Movimento Estruturas', GMK: 'GMK – Goiás em Movimento Kalungas'
-  };
+  var NOMES_EIXOS_PGE = Acesso.gruposOrigens.PGE.nomesEixos;
   var RECURSOS_PGE = ['Convênio', 'Doação', 'Federal', 'Fundeinfra', 'Tesouro'];
   var CAMPOS_PELO_PONTO = ['municipio', 'regional', 'rodovia', 'sre'];
   var CODIGO_PGE_AUTOMATICO = '(automático)';   // o banco troca pelo código (gatilho pge_calculos)
