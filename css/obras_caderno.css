@@ -103,6 +103,8 @@
 /* 11/12/2026: valores e extensão nunca quebram ("R$ 113.040.000,0|0"); códigos (processo, contrato, proposta) só quebram em - ou / */
 .ob-tabela td.num { white-space: nowrap; }
 .ob-tabela td.cod { overflow-wrap: normal; }
+/* 15/12/2026: município só quebra entre palavras ("Santo Antônio | do Descoberto"), nunca no meio do nome */
+.ob-tabela td.mun { overflow-wrap: normal; word-break: normal; hyphens: none; }
 /* Total: branco na planilha (como no caderno da GOINFRA de 26/11/2026, onde o cinza é de OAC/OAE); cinza nos quadros do resumo */
 .ob-tabela tr.total td, .ob-tabela tr.total th { background: #fff; font-weight: 700; padding: 1.4mm 0.7mm; }
 .ob-tabela tr.total td.ob-total-valor { white-space: nowrap; font-size: 5.6pt; padding-left: 0.3mm; padding-right: 0.3mm; }   /* total sem quebrar (08/12/2026) */

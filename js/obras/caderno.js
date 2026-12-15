@@ -555,7 +555,10 @@
     if (tem('proposta') && cfg.propostaAposRodovia) cols.push(colProposta);   // FUNDEINFRA: como nos prints (11/12/2026)
     cols.push({ t: 'INTERVENÇÃO', v: o => o.intervencao, w: 9 });
     cols.push({ t: cfg.trecho || 'DESCRIÇÃO', v: o => o.descricao, w: 20, classe: 'esq' });   // 26 → 20: espaço do CONTRATO e dos valores (11/12/2026)
-    if (!CONFIG_ORIGEM[org.codigo] && tem('municipio')) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 11 });
+    // MUNICÍPIO em todos os cadernos, logo depois do trecho (15/12/2026, pedido do usuário; antes só nas origens sem
+    // CONFIG_ORIGEM). Entra se alguma obra da planilha tem município (sem colunas só com "-", regra de 30/11/2026);
+    // só quebra entre palavras (classe mun).
+    if (itens.some(o => !vazio(o.municipio))) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 10, classe: 'mun' });
     if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true, classe: 'num' });
     cols.push(cfg.status ? { t: cfg.status.titulo, v: cfg.status.valor, w: 10 } : { t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
