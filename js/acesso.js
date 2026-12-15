@@ -353,13 +353,22 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-11.05';
+  var VERSAO_SITE = '2026-12-15.01';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.39', '15/12/2026', [
+      'Programa de Gestão de Estruturas: "Nova obra" virou "Nova estrutura", com os campos do cadastro de estruturas do Atlas (Informações de localidade da estrutura): Eixo, Subeixo (só nos eixos que têm, como o Eixo 4), Estrutura existente (Bueiro, Ponte, Ponte/bueiro, Viaduto), Curso d\'água, Latitude e Longitude (o ponto da estrutura já entra no cadastro, sem precisar desenhar depois), Rodovia, SRE, Município, Regional de manutenção (01 a 20) e Vincular ao contrato, além do código da planilha. Depois vêm os dados da obra (tipo, intervenção, descrição, etapa, status, data e SEI).',
+      'Com latitude e longitude, o cadastro preenche sozinho o município, a regional de manutenção e, se houver trecho SRE a até 100 m, a rodovia e o SRE (só os campos vazios; dá para trocar). Mostra também o trecho SRE mais próximo e a distância. A estrutura escolhida sugere a intervenção (Bueiro = OAC, Ponte e Viaduto = OAE). O cadastro confere ponto fora de Goiás, município fora da lista oficial e SRE de outra rodovia.',
+      'Título do mapa com o PGE ligado: "PGE – Programa de Gestão de Estruturas" (todos os eixos) ou "PGE – Eixo 1 / Eixo 5" (alguns), no lugar dos códigos GME / GMK / PGE1 / GPP / PGE3 / PGE4.'
+    ], [
+      'No Programa de Gestão de Estruturas, o cadastro de estrutura ganhou os mesmos campos do Atlas, com latitude e longitude.',
+      'Ao digitar a coordenada, o município, a regional, a rodovia e o SRE se preenchem sozinhos.',
+      'O título do mapa mostra "PGE – Programa de Gestão de Estruturas" no lugar dos códigos dos eixos.'
+    ]],
     ['3.38', '10/12/2026', [
       'Tabela de obras acompanha a legenda do mapa: ao clicar em itens da legenda de obras, a tabela mostra só as obras desses itens (aviso azul "Filtrada pela legenda" na barra da tabela; clicar nele mostra todas de novo, no mapa também). Com "Filtrar o mapa" ligado, a legenda continua com todos os itens para escolher.',
       'Filtros das colunas como no Excel: a lista de valores mostra só o que existe nas linhas que passam pelos outros filtros (busca, legenda, outras colunas, "Só as selecionadas"); o filtro da própria coluna não esconde os demais valores dela.',

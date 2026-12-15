@@ -139,3 +139,14 @@
 .obr-ui .obr-legenda-aviso { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; font-weight: 600; gap: 6px; }
 .obr-ui .obr-legenda-aviso[hidden] { display: none; }
 .obr-ui .obr-legenda-aviso:hover { background: #dbeafe; }
+
+/* Nova estrutura (PGE, 15/12/2026): campos do cadastro do Atlas, em duas seções. */
+.obr-ui .dialogo-pequeno.obr-nova-estrutura { width: 680px; max-width: calc(100vw - 24px); }
+.obr-ui .obr-nova-estrutura .dialogo-corpo { max-height: calc(100vh - 170px); overflow-y: auto; }
+.obr-ui .obr-nova-secao { margin: 4px 0 8px; color: #1d4ed8; font-size: 13.5px; font-weight: 700; }
+.obr-ui .obr-nova-secao + .form-grade + .obr-nova-secao, .obr-ui .form-grade + .obr-nova-secao { margin-top: 16px; }
+.obr-ui .obr-nova-estrutura label small { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 10.5px; font-weight: 600; }
+.obr-ui .obr-nova-local { min-height: 0; margin-top: -4px; color: var(--texto-2); font-size: 12px; }
+.obr-ui .obr-nova-local:empty { display: none; }
+.obr-ui .obr-nova-local.erro { color: var(--perigo); font-weight: 600; }
+.obr-ui .obr-nova-estrutura select:disabled { color: var(--texto-3); background: #f5f6f8; }

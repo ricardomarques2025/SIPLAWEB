@@ -1134,6 +1134,8 @@ var ObrasPainel = (function() {
     var eixo = G ? '<div class="campo"><label>EIXO</label><select name="eixo" required><option value=""></option>' +
       G.origens.map(function(o) { return '<option value="' + o + '">' + G.eixos[o] + ' – ' + esc(((window.DESCRICAO_ORIGENS || {})[o] || o).split(':')[0]) + '</option>'; }).join('') + '</select></div>' : '';
     var planilha = ehOrigemPlanilhaPge(ORIGEM);
+    $('obrDlgNova').classList.toggle('obr-nova-estrutura', planilha);
+    if (planilha) return abrirNovaEstrutura(l, G, opcoes);
     $('obrNovaCorpo').innerHTML = '<div class="form-grade">' + eixo +
       (planilha ? '<div class="campo"><label>CÓDIGO (planilha)</label><input name="codigo_pge" placeholder="ex.: 2.1.0.345"></div>' : '') +
       '<div class="campo"><label>Tipo de traçado</label><select name="tipo" required>' + (planilha ? '<option>Ponto</option><option>Linha</option>' : '<option>Linha</option><option>Ponto</option>') + '<option>Área</option></select></div>' +
@@ -1149,12 +1151,154 @@ var ObrasPainel = (function() {
     $('obrNovaAviso').textContent = '';
     $('obrDlgNova').showModal();
   }
+  // ---------- Nova estrutura (PGE, 15/12/2026) ----------
+  // Campos da tela "Cadastro de Estruturas/Obras" do Atlas (Informações de localidade da estrutura): eixo, subeixo,
+  // estrutura existente, curso d'água, latitude/longitude (vira o ponto da obra), rodovia, SRE, município, regional de
+  // manutenção e contrato. Município, regional, rodovia e SRE se preenchem pelo ponto (camadas do mapa), se estiverem vazios.
+  var ESTRUTURAS_PGE = ['Bueiro', 'Ponte', 'Ponte/bueiro', 'Viaduto'];
+  var INTERV_ESTRUTURA = { Bueiro: 'OAC', Ponte: 'OAE', Viaduto: 'OAE', 'Ponte/bueiro': 'OAE / OAC' };
+  var SUBEIXOS_PGE = { PGE4: ['Plano de Obras GOINFRA', 'Substituição de Balsas', 'Passagens de Fauna'] };
+  var CAMPOS_PELO_PONTO = ['municipio', 'regional', 'rodovia', 'sre'];
+
+  function abrirNovaEstrutura(l, G, opcoes) {
+    var base = typeof window.listasBaseMapa === 'function' ? window.listasBaseMapa() : { rodovias: [], sre: [], municipios: [] };
+    var linhas = ObrasStore.lista();
+    function distintos(campoObra) {
+      var v = {};
+      linhas.forEach(function(r) { if (r[campoObra]) v[r[campoObra]] = true; });
+      return Object.keys(v).sort(function(a, b) { return a.localeCompare(b, 'pt-BR', { numeric: true }); });
+    }
+    function lista(id, valores) { return '<datalist id="' + id + '">' + valores.map(function(v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>'; }
+    function sel(nome, valores, rotulos) {
+      return '<select name="' + nome + '"><option value=""></option>' + valores.map(function(v, i) {
+        return '<option value="' + esc(v) + '">' + esc(rotulos ? rotulos[i] : v) + '</option>'; }).join('') + '</select>';
+    }
+    function c(rotulo, html, extra) { return '<div class="campo' + (extra ? ' ' + extra : '') + '"><label>' + rotulo + '</label>' + html + '</div>'; }
+    var eixo = G ? c('Eixo', '<select name="eixo" required><option value=""></option>' + G.origens.map(function(o) {
+      var desc = ((window.DESCRICAO_ORIGENS || {})[o] || o).split(':')[0].replace(/^PGE\d – /, '');
+      return '<option value="' + o + '">Eixo ' + G.eixos[o] + ' – ' + esc(desc) + '</option>';
+    }).join('') + '</select>') : '';
+    $('obrNovaTitulo').textContent = $('obrNovaTitulo').textContent.replace(/^Nova obra/, 'Nova estrutura');
+    var regionais = []; for (var i = 1; i <= 20; i++) regionais.push(String(i));
+    var rodovias = ['VICINAL'].concat(base.rodovias.filter(function(r) { return r !== 'VICINAL'; }));
+    $('obrNovaCorpo').innerHTML =
+      '<h4 class="obr-nova-secao">Informações de localidade da estrutura</h4>' +
+      '<div class="form-grade">' + eixo +
+        c('Subeixo', '<select name="modalidade" id="obrNovaSubeixo"></select>') +
+        c('Estrutura existente', sel('estrutura', ESTRUTURAS_PGE)) +
+        c("Curso d'água", '<input name="curso_dagua">') +
+        c('Latitude <small>5 decimais</small>', '<input name="latitude" inputmode="decimal" placeholder="ex.: -16.68123">') +
+        c('Longitude <small>5 decimais</small>', '<input name="longitude" inputmode="decimal" placeholder="ex.: -49.25456">') +
+        '<div class="campo largo obr-nova-local" id="obrNovaLocal"></div>' +
+        c('Rodovia', '<input name="rodovia" list="obrNovaRodovias" autocomplete="off">') +
+        c('SRE', '<input name="sre" list="obrNovaSres" autocomplete="off">') +
+        c('Município', '<input name="municipio" list="obrNovaMunicipios" autocomplete="off">') +
+        c('Regional de manutenção', sel('regional', regionais, regionais.map(function(r) { return ('0' + r).slice(-2); }))) +
+        c('Vincular ao contrato', '<input name="contrato" list="obrNovaContratos" autocomplete="off" placeholder="ex.: 007/2026">') +
+        c('Código (planilha)', '<input name="codigo_pge" placeholder="ex.: 2.1.0.345">') +
+      '</div>' +
+      '<h4 class="obr-nova-secao">Dados da obra</h4>' +
+      '<div class="form-grade">' +
+        c('Tipo de traçado', '<select name="tipo" required><option>Ponto</option><option>Linha</option><option>Área</option></select>') +
+        c('Intervenção', '<select name="intervencao">' + opcoes(l.intervencao) + '</select>') +
+        c('Descrição', '<textarea name="descricao" rows="3" required></textarea>', 'largo') +
+        c('Etapa', '<select name="etapa">' + opcoes(l.etapa) + '</select>') +
+        c('Status', '<select name="status">' + opcoes(l.status) + '</select>') +
+        c('Data de referência', '<input type="date" name="data_referencia" value="' + hojeIso() + '" max="' + hojeIso() + '" required>') +
+        c('SEI', '<input name="sei" placeholder="15 dígitos">') +
+      '</div>' +
+      lista('obrNovaRodovias', rodovias) + '<datalist id="obrNovaSres"></datalist>' +
+      lista('obrNovaMunicipios', base.municipios) + lista('obrNovaContratos', distintos('contrato')) +
+      '<p class="nota">' + (ObrasStore.modoProposta()
+        ? 'A estrutura entra como proposta: o código e o cadastro saem quando for aprovada. Com latitude e longitude, o ponto já vai junto.'
+        : 'O código (OB' + String(new Date().getFullYear()).slice(2) + '-…) é gerado pelo banco. Com latitude e longitude, o ponto já fica no mapa.') +
+      ' Município, regional, rodovia e SRE se preenchem pelo ponto quando estão vazios (SRE só com o trecho a até 100 m).</p>';
+
+    var f = $('obrFormNova'), auto = {};
+    function origemEscolhida() { return G ? f.elements.eixo.value : ORIGEM; }
+    function atualizarSubeixo() {
+      var o = origemEscolhida(), s = $('obrNovaSubeixo'), atual = s.value;
+      var v = (SUBEIXOS_PGE[o] || []).slice();
+      linhas.forEach(function(r) { if (r.origem === o && r.modalidade && v.indexOf(r.modalidade) < 0) v.push(r.modalidade); });
+      s.innerHTML = v.length ? '<option value=""></option>' + v.map(function(x) { return '<option' + (x === atual ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('')
+        : '<option value="">' + (o ? '(este eixo não tem subeixo)' : '(escolha o eixo)') + '</option>';
+      s.disabled = !v.length;
+    }
+    function atualizarSres() {
+      var rod = f.elements.rodovia.value.trim().toUpperCase();
+      $('obrNovaSres').innerHTML = base.sre.filter(function(x) { return !rod || rod === 'VICINAL' || String(x.rodovia).toUpperCase() === rod; })
+        .map(function(x) { return '<option value="' + esc(x.sre) + '" label="' + esc(x.rodovia + ' · ' + x.trecho) + '">'; }).join('');
+    }
+    function lerCoord(nome) { var t = f.elements[nome].value.trim().replace(',', '.'); return t === '' ? null : Number(t); }
+    function pelasCoordenadas() {
+      var lat = lerCoord('latitude'), lon = lerCoord('longitude'), info = $('obrNovaLocal');
+      info.className = 'campo largo obr-nova-local';
+      if (lat === null || lon === null) { info.textContent = ''; return; }
+      var erro = validarPontoObra(lat, lon);
+      if (erro) { info.textContent = erro; info.classList.add('erro'); return; }
+      f.elements.tipo.value = 'Ponto';
+      if (typeof window.localizarPontoMapa !== 'function') { info.textContent = ''; return; }
+      var p = window.localizarPontoMapa(lat, lon);
+      CAMPOS_PELO_PONTO.forEach(function(k) {
+        var el = f.elements[k];
+        if (p[k] && (el.value === '' || el.value === auto[k])) { el.value = p[k]; auto[k] = p[k]; }
+      });
+      atualizarSres();
+      var partes = [p.municipio ? 'Município: ' + p.municipio : 'Fora dos municípios de Goiás', p.regional ? 'regional ' + ('0' + p.regional).slice(-2) : ''];
+      if (p.sre) partes.push(p.rodovia + ' (' + p.sre + ') a ' + p.distanciaSre + ' m');
+      else if (p.sreProxima) partes.push('trecho SRE mais próximo: ' + p.sreProxima.rodovia + ' a ' +
+        (p.distanciaSre >= 1000 ? (p.distanciaSre / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km' : p.distanciaSre + ' m') + ' (rodovia e SRE não preenchidos)');
+      info.textContent = partes.filter(Boolean).join(' · ');
+    }
+    if (G) f.elements.eixo.addEventListener('change', atualizarSubeixo);
+    f.elements.rodovia.addEventListener('change', atualizarSres);
+    f.elements.latitude.addEventListener('change', pelasCoordenadas);
+    f.elements.longitude.addEventListener('change', pelasCoordenadas);
+    f.elements.estrutura.addEventListener('change', function() {
+      var iv = INTERV_ESTRUTURA[f.elements.estrutura.value], el = f.elements.intervencao;
+      if (iv && (el.value === '' || el.value === auto.intervencao) && (l.intervencao || []).indexOf(iv) >= 0) { el.value = iv; auto.intervencao = iv; }
+    });
+    atualizarSubeixo(); atualizarSres();
+    $('obrNovaAviso').textContent = '';
+    $('obrDlgNova').showModal();
+  }
+
+  // Confere e converte os campos da estrutura: latitude/longitude -> geom (EWKT, SRID 4674), município e SRE da base.
+  function prepararEstrutura(d) {
+    var lat = d.latitude, lon = d.longitude;
+    delete d.latitude; delete d.longitude;
+    if ((lat === null) !== (lon === null)) return 'Preencha latitude e longitude (ou deixe as duas vazias)';
+    if (lat !== null) {
+      lat = Number(String(lat).replace(',', '.')); lon = Number(String(lon).replace(',', '.'));
+      var erro = validarPontoObra(lat, lon);
+      if (erro) return erro;
+      if (d.tipo !== 'Ponto') return 'Com latitude e longitude, o tipo de traçado é Ponto';
+      d.geom = 'SRID=4674;POINT(' + lon + ' ' + lat + ')';
+    }
+    var base = typeof window.listasBaseMapa === 'function' ? window.listasBaseMapa() : null;
+    if (base && d.municipio && base.municipios.length) {
+      var m = base.municipios.find(function(x) { return x.toLowerCase() === d.municipio.toLowerCase(); });
+      if (!m) return 'Município fora da lista oficial: ' + d.municipio;
+      d.municipio = m;
+    }
+    if (base && d.sre && base.sre.length) {
+      var s = base.sre.find(function(x) { return x.sre.toUpperCase() === d.sre.toUpperCase(); });
+      if (!s) return 'SRE fora da malha: ' + d.sre;
+      d.sre = s.sre;
+      if (d.rodovia && d.rodovia.toUpperCase() !== 'VICINAL' && s.rodovia && d.rodovia.toUpperCase() !== s.rodovia.toUpperCase())
+        return 'O SRE ' + s.sre + ' é da ' + s.rodovia + ', não da ' + d.rodovia;
+    }
+    if (d.rodovia) d.rodovia = d.rodovia.toUpperCase();
+    return '';
+  }
+
   function cadastrarNova(e) {
     e.preventDefault();
     var d = Object.fromEntries(new FormData($('obrFormNova')));
     Object.keys(d).forEach(function(k) { d[k] = String(d[k]).trim(); if (d[k] === '') d[k] = null; });
     if (d.eixo !== undefined) { d.origem = d.eixo; delete d.eixo; }   // grupo (PGE): eixo -> origem
-    var erro = ['sei', 'data_referencia', 'intervencao', 'etapa', 'status'].map(function(k) { var m = validarCampoObra(k, d[k], ObrasStore.listas()); return m ? campo(k).titulo + ': ' + m : ''; }).filter(Boolean)[0];
+    var erro = $('obrDlgNova').classList.contains('obr-nova-estrutura') ? prepararEstrutura(d) : '';
+    erro = erro || ['sei', 'data_referencia', 'intervencao', 'etapa', 'status', 'modalidade'].map(function(k) { var m = validarCampoObra(k, d[k], ObrasStore.listas()); return m ? campo(k).titulo + ': ' + m : ''; }).filter(Boolean)[0];
     if (erro) { $('obrNovaAviso').textContent = erro; return; }
     ObrasStore.criar(d).then(function(r) {
       $('obrDlgNova').close();

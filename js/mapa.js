@@ -9159,7 +9159,12 @@ map.addControl(new LogoMapaControl());
         if (dpjAtivo) origensAtivas.push('DPJ');
         if (docAtivo) origensAtivas.push('DOC');
         if (dsvAtivo) origensAtivas.push('DSV');
-        novasOrigens.forEach(function(o) { if (servicosAtivos[o]) origensAtivas.push(o); });
+        // PGE: no título, o nome do programa (todos os eixos) ou "PGE – Eixo N / Eixo M", nunca os códigos (15/12/2026)
+        var grupoPge = Acesso.gruposOrigens.PGE;
+        var eixosPge = grupoPge.origens.filter(function(o) { return servicosAtivos[o]; });
+        novasOrigens.forEach(function(o) { if (servicosAtivos[o] && grupoPge.origens.indexOf(o) < 0) origensAtivas.push(o); });
+        if (eixosPge.length === grupoPge.origens.length) origensAtivas.push('PGE – ' + grupoPge.nome);
+        else if (eixosPge.length) origensAtivas.push('PGE – ' + eixosPge.map(function(o) { return 'Eixo ' + grupoPge.eixos[o]; }).join(' / '));
         span.textContent = origensAtivas.length ? '- ' + origensAtivas.join(' / ') : '';
       }
       if (window.Jurisdicao && Jurisdicao.ativo()) span.textContent = '- JURISDIÇÃO';
@@ -10397,6 +10402,62 @@ map.addControl(new LogoMapaControl());
   // Camadas de base cruas (GeoJSON) para o traçado da jurisdição e o editor de camadas.
   window.camadaBaseMapa = function(nome) {
     return nome === 'sre_base' ? sreBaseData : nome === 'extra_base' ? extraBaseData : camadasEditaveisData[nome] || null;
+  };
+
+  // Cadastro de estruturas (PGE, 15/12/2026): município, regional de manutenção e trecho SRE mais próximo de um ponto,
+  // pelas camadas já carregadas no mapa. sre/rodovia só valem se o trecho estiver a até RAIO_SRE_M metros.
+  var RAIO_SRE_M = 100;
+  window.localizarPontoMapa = function(lat, lon) {
+    var r = { municipio: null, regional: null, rodovia: null, sre: null, sreProxima: null, distanciaSre: null };
+    (municipiosData && municipiosData.features || []).some(function(f) {
+      return pontoEmPoligonoFeature(lon, lat, f) && (r.municipio = valorSeguro(f, 'NM_MUN') || null, true);
+    });
+    (regioesData && regioesData.features || []).some(function(f) {
+      return pontoEmPoligonoFeature(lon, lat, f) && (r.regional = valorSeguro(f, 'REG') || null, true);
+    });
+    // Distância em metros (plano local; basta para "o trecho mais perto" e um raio de 100 m).
+    var kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540, melhor = Infinity, alvo = null;
+    function seg(a, b) {
+      var ax = (a[0] - lon) * kx, ay = (a[1] - lat) * ky, bx = (b[0] - lon) * kx, by = (b[1] - lat) * ky;
+      var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      var t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      var px = ax + t * dx, py = ay + t * dy;
+      return Math.sqrt(px * px + py * py);
+    }
+    (sreBaseData && sreBaseData.features || []).forEach(function(f) {
+      var g = f.geometry;
+      if (!g) return;
+      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function(linha) {
+        for (var i = 1; i < linha.length; i++) {
+          var d = seg(linha[i - 1], linha[i]);
+          if (d < melhor) { melhor = d; alvo = f; }
+        }
+      });
+    });
+    if (alvo) {
+      var p = alvo.properties || {};
+      r.distanciaSre = Math.round(melhor);
+      r.sreProxima = { rodovia: p.rodovia || null, sre: p.sre || p.GEOCOD || null };
+      if (melhor <= RAIO_SRE_M) { r.rodovia = r.sreProxima.rodovia; r.sre = r.sreProxima.sre; }
+      if (!r.regional && p.reg_man != null) r.regional = String(p.reg_man);
+    }
+    return r;
+  };
+  // Listas para o cadastro: rodovias (GO-xxx) e trechos SRE da malha, municípios oficiais.
+  window.listasBaseMapa = function() {
+    var rod = {}, sre = [];
+    (sreBaseData && sreBaseData.features || []).forEach(function(f) {
+      var p = f.properties || {};
+      if (p.rodovia) rod[p.rodovia] = true;
+      if (p.sre || p.GEOCOD) sre.push({ sre: p.sre || p.GEOCOD, rodovia: p.rodovia || '', trecho: p.trecho || '' });
+    });
+    var mun = (municipiosData && municipiosData.features || []).map(function(f) { return valorSeguro(f, 'NM_MUN'); }).filter(Boolean);
+    function ord(a, b) { return String(a).localeCompare(String(b), 'pt-BR', { numeric: true }); }
+    return {
+      rodovias: Object.keys(rod).sort(ord),
+      sre: sre.sort(function(a, b) { return ord(a.sre, b.sre); }),
+      municipios: mun.filter(function(m, i) { return mun.indexOf(m) === i; }).sort(ord)
+    };
   };
 
   function fetchGeoJSON(nome, obrigatorio) {
