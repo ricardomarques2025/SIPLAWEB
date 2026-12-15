@@ -4,7 +4,8 @@
 // tipo: texto | numero | lista | longo | data | sei
 // comum: aparece em toda origem; as demais colunas aparecem so se a origem tem algum valor nelas
 //        (o usuario pode ligar/desligar qualquer coluna em "Colunas").
-// lista: os valores vem de siplaweb.listas (campo etapa | status | intervencao | modalidade | fonte | fase).
+// lista: os valores vem de siplaweb.listas (campo etapa | status | intervencao | modalidade | fonte | fase | status_fundeinfra |
+//        estrutura_existente).
 
 // Ordem e nomes como na planilha de obras da DOR (13/11/2026): ID, Proposta, Fase, Rodovia, Intervenção, Trecho,
 // Extensão (km), Status, Valor aprovado, Valor do contrato, Fonte, Processo, Contrato, Previsão de conclusão; os demais depois.
@@ -62,6 +63,8 @@ var CAMPOS_OBRA = [
   { campo: 'pge_eixo', titulo: 'Eixo PGE', tipo: 'texto', largura: 70, somenteLeitura: true, oculta: true, grupo: 'Identificação' },
   { campo: 'pge_etapa', titulo: 'Etapa PGE', tipo: 'texto', largura: 70, somenteLeitura: true, oculta: true, grupo: 'Identificação' },
   { campo: 'pge_item', titulo: 'Item PGE', tipo: 'texto', largura: 70, somenteLeitura: true, oculta: true, grupo: 'Identificação' },
+  // Estrutura existente no local (script 036, 15/12/2026): lista de 8 valores; obras antigas do PGE = "Não identificado".
+  { campo: 'estrutura_existente', titulo: 'Estrutura existente', tipo: 'lista', largura: 150, grupo: 'Estrutura' },
   { campo: 'estrutura', titulo: 'Estrutura prevista', tipo: 'texto', largura: 130, grupo: 'Estrutura' },
   { campo: 'curso_dagua', titulo: "Curso d'água", tipo: 'texto', largura: 200, grupo: 'Estrutura' },
   { campo: 'extensao_m', titulo: 'Extensão (m)', tipo: 'numero', largura: 100, grupo: 'Estrutura' },
@@ -105,7 +108,7 @@ var COLUNAS_PLANILHA_PGE = [
   ['codigo_pge', 'CÓDIGO'], ['pge_eixo', 'EIXO'], ['pge_etapa', 'ETAPA'], ['modalidade', 'SUBEIXO', 'soComValor'],
   ['pge_item', 'ITEM'], ['regional', 'REGIONAL'], ['curso_dagua', "CURSO D'ÁGUA"],
   ['sre', 'S.R.E'], ['trecho_inicial', 'TRECHO INICIAL'], ['trecho_final', 'TRECHO FINAL'], ['municipio', 'MUNICÍPIOS'],
-  ['descricao', 'DESCRIÇÃO DO OBJETO'], ['estrutura', 'ESTRUTURA PREVISTA'], ['intervencao', 'INTERVENÇÃO (OAE/OAC)'],
+  ['descricao', 'DESCRIÇÃO DO OBJETO'], ['estrutura_existente', 'ESTRUTURA EXISTENTE'], ['estrutura', 'ESTRUTURA PREVISTA'], ['intervencao', 'INTERVENÇÃO (OAE/OAC)'],
   ['superficie', 'SITUAÇÃO SUPERFÍCIE'], ['rodovia', 'RODOVIAS'], ['ponto', 'Nº PONTO'], ['latitude', 'LATITUDE'], ['longitude', 'LONGITUDE'],
   ['extensao_m', 'EXT. (m)'], ['altura_m', 'ALTURA (m)'], ['largura_m', 'LARGURA (m)'], ['area_m2', 'ÁREA (m²)'],
   ['fonte', 'RECURSO'], ['custo_preliminar', 'CUSTO PRELIMINAR'],

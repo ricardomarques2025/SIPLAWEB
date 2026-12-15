@@ -786,7 +786,8 @@
 
   // ---------- Listas de valores (siplaweb.listas; supabase/017_listas_admin.sql) ----------
   var LISTAS_CAMPOS = [['etapa', 'Etapa'], ['status', 'Status'], ['intervencao', 'Intervenção'], ['modalidade', 'Modalidade'],
-    ['fonte', 'Fonte do recurso'], ['fase', 'Fase'], ['status_fundeinfra', 'Status Fundeinfra']];
+    ['fonte', 'Fonte do recurso'], ['fase', 'Fase'], ['status_fundeinfra', 'Status Fundeinfra'],
+    ['estrutura_existente', 'Estrutura existente']];
   var listasAdm = [], listasUso = {}, listaCampo = 'status';
   function carregarListas() {
     if (!perfil.admin) return Promise.resolve();

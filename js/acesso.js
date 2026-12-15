@@ -353,13 +353,22 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-15.02';
+  var VERSAO_SITE = '2026-12-15.03';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.40', '15/12/2026', [
+      'Programa de Gestão de Estruturas: a tela "Nova estrutura" agora tem todos os campos da tabela, nas seções pedidas pelo PGE: Caracterização do objeto (eixo, subeixo só no Eixo 4, estrutura existente, estrutura prevista, descrição, curso d\'água, latitude/longitude, rodovia, SRE, município, regional, extensão, altura, largura, área), Planejamento (lote, fase, observação da fase, custo estimado, recurso), Informações de projeto e Informações de obra (datas da O.S., valores, processos SEI, contratos, convênio, SISLOG, inclusão no PGE, avanço físico). Obrigatórios: eixo, estrutura existente, estrutura prevista, latitude, longitude, rodovia, município e fase. Saiu "Vincular ao contrato".',
+      'Campo novo "Estrutura existente" (Ponte, Ponte de concreto, Ponte de madeira, Ponte mista, Viaduto, Bueiro, Passagem molhada, Não identificado), também na tabela do PGE e nas Listas de valores do Painel; as estruturas já cadastradas ficaram com "Não identificado". A "Estrutura prevista" continua como estava.',
+      'Calculados sozinhos no PGE: código PGE (eixo.0.subeixo.próximo item), regional pela coordenada, área (extensão × largura), custo estimado (valor do projeto + valor da obra; sem os dois valores, continua digitado), trecho inicial, trecho final e situação da superfície pelo SRE e intervenção pela estrutura prevista. A área e o custo também se recalculam ao editar na tabela.'
+    ], [
+      'O cadastro de estruturas do PGE agora tem todos os campos da tabela, separados em quatro partes.',
+      'Novo campo "Estrutura existente", para dizer o que existe hoje no local.',
+      'Código PGE, área, custo estimado, regional e trecho se preenchem sozinhos.'
+    ]],
     ['3.39', '15/12/2026', [
       'Programa de Gestão de Estruturas: "Nova obra" virou "Nova estrutura", com os campos do cadastro de estruturas do Atlas (Informações de localidade da estrutura): Eixo, Subeixo (só nos eixos que têm, como o Eixo 4), Estrutura existente (Bueiro, Ponte, Ponte/bueiro, Viaduto), Curso d\'água, Latitude e Longitude (o ponto da estrutura já entra no cadastro, sem precisar desenhar depois), Rodovia, SRE, Município, Regional de manutenção (01 a 20) e Vincular ao contrato, além do código da planilha. Depois vêm os dados da obra (tipo, intervenção, descrição, etapa, status, data e SEI).',
       'Com latitude e longitude, o cadastro preenche sozinho o município, a regional de manutenção e, se houver trecho SRE a até 100 m, a rodovia e o SRE (só os campos vazios; dá para trocar). Mostra também o trecho SRE mais próximo e a distância. A estrutura escolhida sugere a intervenção (Bueiro = OAC, Ponte e Viaduto = OAE). O cadastro confere ponto fora de Goiás, município fora da lista oficial e SRE de outra rodovia.',

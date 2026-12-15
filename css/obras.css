@@ -150,3 +150,6 @@
 .obr-ui .obr-nova-local:empty { display: none; }
 .obr-ui .obr-nova-local.erro { color: var(--perigo); font-weight: 600; }
 .obr-ui .obr-nova-estrutura select:disabled { color: var(--texto-3); background: #f5f6f8; }
+.obr-ui .obr-nova-estrutura label small.obr-obrig { background: #fee2e2; color: #b91c1c; }
+.obr-ui .obr-nova-estrutura input[readonly] { color: var(--texto-2); background: #f5f6f8; }
+.obr-ui .dialogo-pequeno.obr-nova-estrutura { width: 760px; }

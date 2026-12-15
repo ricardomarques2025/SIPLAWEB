@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-15.02" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-15.03" />
 </head>
 <body>
 <header class="aj-topo">
@@ -458,13 +458,21 @@
   <h2>Obra nova</h2>
   <p>Clique em <b>Nova obra</b>, preencha os dados e <b>Cadastrar</b>. O código <code>OB26-…</code> é gerado pelo banco e a ficha abre na aba <a href="#obras-tracado">Traçado</a> para você definir onde a obra fica. Do editor básico, a obra nova vai para aprovação e o código só sai quando aprovada.</p>
   <h2>Nova estrutura (Programa de Gestão de Estruturas)</h2>
-  <p>Na tabela do PGE (ou de um dos eixos), o botão <b>Nova obra</b> abre <b>Nova estrutura</b>, com os campos do cadastro de estruturas do Atlas, em duas partes:</p>
+  <p>Na tabela do PGE (ou de um dos eixos), o botão <b>Nova obra</b> abre <b>Nova estrutura</b>, com todos os campos da tabela do PGE, para a estrutura já entrar completa (sem completar depois na tabela). São quatro seções; os campos com o selo <b>obrigatório</b> precisam ser preenchidos:</p>
   <ul>
-    <li><b>Informações de localidade da estrutura:</b> Eixo (define a origem: Eixo 1, GPP, Eixo 3, Eixo 4, GME, GMK), Subeixo (só nos eixos que têm, como o Eixo 4: Plano de Obras GOINFRA, Substituição de Balsas, Passagens de Fauna), Estrutura existente, Curso d'água, Latitude e Longitude, Rodovia, SRE, Município, Regional de manutenção (01 a 20), Vincular ao contrato e o Código da planilha.</li>
-    <li><b>Dados da obra:</b> tipo de traçado, intervenção, descrição, etapa, status, data de referência e SEI.</li>
+    <li><b>Caracterização do objeto:</b> Eixo (obrigatório; define a origem: Eixo 1, Eixo 2 GPP, Eixo 3, Eixo 4, Eixo 5 GME, Eixo 6 GMK), Subeixo (só no Eixo 4: Plano de Obras GOINFRA, Substituição de Balsas, Passagens de Fauna), Estrutura existente (obrigatório: Ponte, Ponte de concreto, Ponte de madeira, Ponte mista, Viaduto, Bueiro, Passagem molhada ou Não identificado), Estrutura prevista (obrigatório: Ponte, Bueiro, Ponte/bueiro, Viaduto), Descrição do objeto, Curso d'água, Latitude e Longitude (obrigatórias), Rodovia (obrigatória: GO ou VICINAL), SRE, Município (obrigatório), Regional de manutenção, Extensão, Altura, Largura e Área.</li>
+    <li><b>Planejamento:</b> Lote, Fase (obrigatória; define etapa e status), Observação da fase, Custo estimado e Recurso (Convênio, Doação, Federal, Fundeinfra, Tesouro).</li>
+    <li><b>Informações de projeto:</b> data da O.S. de início, data de término, valor do projeto, processo SEI, contrato, convênio, processo SEI do convênio e processo SEI de inclusão no PGE.</li>
+    <li><b>Informações de obra:</b> data da O.S. de início, data de término, valor da obra, processo SEI (15 dígitos), contrato, Nº SISLOG e avanço físico (0 a 100%).</li>
   </ul>
-  <p>Com <b>latitude e longitude</b> (ponto ou vírgula, 5 casas decimais), o ponto da estrutura já entra no cadastro e o sistema preenche sozinho o <b>município</b>, a <b>regional de manutenção</b> e, se houver um trecho SRE a até 100 m, a <b>rodovia</b> e o <b>SRE</b>. Só preenche campos vazios, e dá para trocar. Abaixo das coordenadas aparece o resumo (ex.: "Município: Rio Verde · regional 16 · GO-050 (050EGO0280) a 0 m") ou o trecho SRE mais próximo e a distância, quando está longe. Ao escolher a estrutura, a intervenção é sugerida: Bueiro = OAC, Ponte e Viaduto = OAE, Ponte/bueiro = OAE / OAC.</p>
-  <p>O cadastro não aceita ponto fora de Goiás (confira se latitude e longitude não estão trocadas), município fora da lista oficial nem SRE de outra rodovia.</p>
+  <p>Valores aceitam o formato brasileiro (ex.: 1.200.000,50). <b>Calculados sozinhos:</b></p>
+  <ul>
+    <li><b>Pelo ponto</b> (latitude e longitude, com ponto ou vírgula, 5 casas): o ponto da estrutura já entra no mapa; a <b>regional de manutenção</b> vem sempre da coordenada; o <b>município</b> e, se houver um trecho SRE a até 100 m, a <b>rodovia</b> e o <b>SRE</b> são preenchidos quando estão vazios (dá para trocar). Abaixo das coordenadas aparece o resumo (ex.: "Município: Rio Verde · regional 16 · GO-050 (050EGO0280) a 0 m") ou o trecho SRE mais próximo e a distância, quando está longe.</li>
+    <li><b>Área</b> = extensão × largura.</li>
+    <li><b>Custo estimado</b> = valor do projeto + valor da obra. Sem nenhum dos dois valores, o custo estimado fica aberto para digitar a estimativa.</li>
+    <li>Ao cadastrar: <b>código SIPLAWEB</b> (OB26-…), <b>código PGE</b> (eixo.0.subeixo.próximo item, ex.: 5.0.0.460), <b>trecho inicial</b>, <b>trecho final</b> e <b>situação da superfície</b> pelo SRE, e a <b>intervenção</b> pela estrutura prevista (Bueiro = OAC, Ponte e Viaduto = OAE, Ponte/bueiro = OAE / OAC). A área e o custo estimado também são recalculados quando esses valores mudam na tabela.</li>
+  </ul>
+  <p>O cadastro não aceita ponto fora de Goiás (confira se latitude e longitude não estão trocadas), município fora da lista oficial nem SRE de outra rodovia. Do editor básico, a estrutura vai para aprovação e os códigos saem quando for aprovada.</p>
   <div class="aj-nota aj-atencao"><b>Edição simultânea:</b> se outra pessoa gravou a mesma obra antes de você, sua gravação é recusada e o registro é recarregado. Refaça a alteração sobre a versão nova.</div>
 </article>
 
@@ -846,7 +854,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-15.02"></script>
-<script src="js/ajuda.js?v=2026-12-15.02"></script>
+<script src="js/acesso.js?v=2026-12-15.03"></script>
+<script src="js/ajuda.js?v=2026-12-15.03"></script>
 </body>
 </html>
