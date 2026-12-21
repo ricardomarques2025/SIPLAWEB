@@ -165,7 +165,7 @@
 .prancha-obra .mapa-prancha { border: 0.3mm solid #6b6b6b; }
 .prancha-obra .titulo-mapa {
   left: 0; right: 0; top: -14.5mm; height: 10mm; background: none; border: 0; padding: 0;
-  font-family: Cambria, Caladea, Georgia, serif; font-weight: 700; font-size: 16pt; color: #00a863; text-transform: uppercase;
+  font-family: Montserrat, 'Arial Black', sans-serif; font-weight: 800; font-size: 16pt; color: #16703a; text-transform: uppercase;   /* fonte e verde do modelo (21/12/2026) */
 }
 .prancha-obra .norte { left: 1.8mm; top: 1.8mm; width: 11mm; height: 11mm; background: #fff; border-radius: 1.2mm; padding: 0.6mm; }
 .prancha-obra .escala { left: 1.8mm; bottom: 1.8mm; }

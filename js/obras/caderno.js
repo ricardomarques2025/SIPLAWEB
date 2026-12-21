@@ -1183,7 +1183,8 @@
   async function iniciar() {
     await Acesso.pronto;
     status('Carregando…', false);
-    ORIGENS = await lerOrigens();
+    // Fonte do título das pranchas (Montserrat, 21/12/2026): carregada antes de medir o título (senão encolhe errado).
+    ORIGENS = await Promise.all([lerOrigens(), document.fonts ? document.fonts.load('800 16pt Montserrat').catch(() => null) : null]).then(r => r[0]);
     const params = new URLSearchParams(location.search);
     const pedidas = String(params.get('origens') || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
     const escolhidas = pedidas.filter(c => ORIGENS.some(o => o.codigo === c));
