@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-15.04" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-21.01" />
 </head>
 <body>
 <header class="aj-topo">
@@ -520,6 +520,7 @@
   <p>O <b>ITEM</b> é numerado em sequência dentro de cada origem, na ordem do caderno. Obra sem traçado entra na planilha, mas não tem mapa. Obra que não se encaixa em nenhuma seção aparece em <b>Outras</b>, nada fica de fora.</p>
   <p><b>Colunas da planilha:</b> as fixas (Item, Etapa ou Fase, Rodovia, Intervenção, Descrição ou Trecho, Status, Processo) aparecem sempre; as demais (Proposta, Município, Extensão, <b>Valor planejado</b> (antes "Valor do projeto"), Valor aprovado, Valor do contrato, Fonte, Contrato, Previsão de conclusão) só entram na planilha de uma seção se alguma obra dela tem o dado. Na DPJ não saem os valores aprovado e do contrato; o valor planejado sai. Nas obras que estavam na DPL e na DPJ, o valor do contrato virou valor planejado (02/12/2026); obra com valor do contrato não tem valor planejado. No FUNDEINFRA o valor aprovado se chama <b>Valor Aprovado C. G.</b> (também na tabela, na ficha, nas exportações e nas aprovações). <b>Na DOR</b> (desde 07/12/2026) as colunas são as do caderno da GOINFRA e aparecem sempre, mesmo vazias (“-”): obras em andamento com Valor aprovado, Valor do contrato, Contrato e Previsão de conclusão (Fundeinfra e IFAG também com Proposta); licitação Tesouro com Proposta e Valor do contrato; licitação Fundeinfra com Proposta, Valor aprovado e Valor do contrato.</p>
   <p><b>Município</b> (desde 15/12/2026, em todos os cadernos): coluna logo depois do Trecho/Descrição, sempre que alguma obra da planilha tem município (inclusive na DOR e no FUNDEINFRA). Obras em vários municípios aparecem com os nomes separados por "/"; o nome quebra de linha só entre palavras, nunca no meio.</p>
+  <p><b>Uma linha por obra</b> (desde 21/12/2026): a largura de cada coluna da planilha é calculada pelo texto das obras daquela planilha, para que cada obra caiba numa linha só. Os títulos ficaram mais curtos (<b>EXT. (km)</b>, <b>PREV. CONCL.</b>) e, se mesmo assim alguma linha ainda quebrar, a letra daquela planilha diminui um pouco (até 5,4 pt). Só textos muito longos (listas de muitos municípios, descrições da DMA) continuam em mais de uma linha.</p>
   <h2>Mapa de uma obra</h2>
   <p>Na <a href="#obras-ficha">ficha</a>, botão <b>Mapa A4</b>. O mapa tem o mesmo formato das pranchas da Jurisdição; dá para arrastar e aproximar antes de imprimir. Na página, a lista no alto troca de obra. Nas obras da <b>DOR</b> (desde 07/12/2026), a tabela de baixo tem as colunas do caderno da GOINFRA: ID, Proposta, Fase, Rodovia, Intervenção, Descrição, Extensão, Status, Valor aprovado, Valor total (do contrato), Fonte, Processo e Contrato.</p>
   <h2>O que aparece no mapa</h2>
@@ -854,7 +855,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-15.04"></script>
-<script src="js/ajuda.js?v=2026-12-15.04"></script>
+<script src="js/acesso.js?v=2026-12-21.01"></script>
+<script src="js/ajuda.js?v=2026-12-21.01"></script>
 </body>
 </html>

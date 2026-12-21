@@ -559,7 +559,7 @@
     // CONFIG_ORIGEM). Entra se alguma obra da planilha tem município (sem colunas só com "-", regra de 30/11/2026);
     // só quebra entre palavras (classe mun).
     if (itens.some(o => !vazio(o.municipio))) cols.push({ t: 'MUNICÍPIO', v: o => o.municipio, w: 10, classe: 'mun' });
-    if (tem('ext_contrato_km')) cols.push({ t: 'EXTENSÃO (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true, classe: 'num' });
+    if (tem('ext_contrato_km')) cols.push({ t: 'EXT. (km)', v: o => fmtKmTabela(o.ext_contrato_km), w: 6.5, ext: true, classe: 'num' });   // títulos curtos (21/12/2026): sobra largura para o trecho
     cols.push(cfg.status ? { t: cfg.status.titulo, v: cfg.status.valor, w: 10 } : { t: 'STATUS', v: o => o.status, w: 9 });
     // Valor do projeto (30/11/2026): em toda origem que tenha (DPL, DPJ e as obras da DPJ no FUNDEINFRA/TARE).
     if (tem('valor_projeto')) cols.push({ t: 'VALOR PLANEJADO', v: o => fmtReais(o.valor_projeto), w: 11, soma: 'valor_projeto', classe: 'num' });
@@ -568,22 +568,93 @@
     if (tem('fonte')) cols.push({ t: 'FONTE', v: o => o.fonte, w: 7.5 });
     cols.push({ t: 'PROCESSO', v: o => o.sei, w: 10.5, classe: 'cod' });
     if (tem('contrato')) cols.push({ t: 'CONTRATO', v: o => o.contrato, w: 10.5, classe: 'cod' });   // 7.5 → 10: "001-1115/2024-GSE" quebrava em 2 linhas (11/12/2026)
-    if (tem('conclusao')) cols.push({ t: 'PREVISÃO DE CONCLUSÃO', v: o => o.conclusao, w: 7 });
+    if (tem('conclusao')) cols.push({ t: 'PREV. CONCL.', v: o => o.conclusao, w: 7 });
     const soma = cols.reduce((s, c) => s + c.w, 0);
     cols.forEach(c => { c.pct = (100 * c.w / soma).toFixed(2) + '%'; });
     return cols;
   }
 
+  // Uma linha por obra (21/12/2026, pedido do usuário): as larguras saem do texto da própria planilha, não mais de
+  // proporções fixas (w). Cada coluna começa com a largura do seu texto mais longo numa linha só (o título da coluna
+  // pode quebrar entre palavras; o total da coluna cabe inteiro). Se a soma passa da folha, encolhe aos poucos a coluna
+  // que faz MENOS obras novas ganharem uma 2ª linha por milímetro ganho (obra que já quebrou numa coluna não conta de
+  // novo); nunca abaixo da maior palavra, e valores/extensão (classe num) não encolhem. A sobra é repartida na
+  // proporção das larguras. Se nem assim couber, volta às proporções fixas (w).
+  function largurasPeloTexto(tabela, itens, cols, totais) {
+    const W = tabela.getBoundingClientRect().width;
+    if (!W) return null;
+    const tr = document.createElement('tr');
+    tr.style.visibility = 'hidden';
+    tr.innerHTML = cols.map(c => '<td' + (c.classe ? ' class="' + c.classe + '"' : '') + '></td>').join('');
+    tabela.querySelector('tbody').appendChild(tr);
+    const span = document.createElement('span');
+    span.style.cssText = 'white-space:nowrap;position:absolute;';
+    const mede = (td, texto, extra) => {
+      span.style.fontWeight = extra && extra.negrito ? '700' : '';
+      span.style.fontSize = extra && extra.fonte ? extra.fonte : '';
+      span.textContent = texto;
+      td.appendChild(span);
+      const w = span.getBoundingClientRect().width;
+      span.parentNode.removeChild(span);
+      return w;
+    };
+    const ths = tabela.querySelectorAll('thead th');
+    const r = cols.map(function(c, i) {
+      const td = tr.children[i], st = getComputedStyle(td), sth = getComputedStyle(ths[i]);
+      const borda = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) + parseFloat(st.borderLeftWidth) + 1;
+      let palavra = 0;
+      const porLinha = itens.map(function(o) {
+        const v = c.v(o), t = vazio(v) ? '-' : String(v);
+        // pedaços que o navegador não quebra: entre espaços e depois do hífen
+        t.split(/\s+|(?<=-)/).forEach(p => { if (p) palavra = Math.max(palavra, mede(td, p)); });
+        return mede(td, t) + borda;
+      });
+      const cab = String(c.t).split(/\s+/).reduce((m, p) => Math.max(m, mede(td, p, { negrito: true, fonte: sth.fontSize })), 0) +
+        parseFloat(sth.paddingLeft) + parseFloat(sth.paddingRight) + 1;
+      const tot = totais[i] ? mede(td, totais[i], { negrito: true, fonte: '5.6pt' }) + 3 : 0;
+      const cheia = Math.max(cab, tot, ...porLinha);
+      const min = c.classe === 'num' ? cheia : Math.max(cab, tot, palavra + borda);
+      return { cheia, min, porLinha };
+    });
+    tr.parentNode.removeChild(tr);
+    const larg = r.map(x => x.cheia);
+    const soma = a => a.reduce((s, x) => s + x, 0);
+    const quebrada = k => r.some((x, i) => x.porLinha[k] > larg[i] + 0.5);
+    for (let volta = 0; soma(larg) > W && volta < 500; volta++) {
+      const excesso = soma(larg) - W;
+      let melhor = null;
+      r.forEach(function(x, i) {
+        if (larg[i] <= x.min + 0.5) return;
+        // próximo degrau: a maior largura de obra abaixo da atual (ou só o que falta, se for menos)
+        const abaixo = x.porLinha.filter(w => w < larg[i] - 0.5);
+        let alvo = Math.max(x.min, abaixo.length ? Math.max(...abaixo) : x.min, larg[i] - excesso);
+        const ganho = larg[i] - alvo;
+        if (ganho <= 0.1) return;
+        let novas = 0;
+        x.porLinha.forEach((w, k) => { if (w > alvo + 0.5 && w <= larg[i] + 0.5 && !quebrada(k)) novas++; });
+        const custo = novas / ganho;
+        if (!melhor || custo < melhor.custo - 1e-9 || (Math.abs(custo - melhor.custo) < 1e-9 && ganho > melhor.ganho)) melhor = { i, alvo, custo, ganho };
+      });
+      if (!melhor) return null;
+      larg[melhor.i] = melhor.alvo;
+    }
+    if (soma(larg) > W + 0.5) return null;
+    const sobra = W - soma(larg), base = soma(larg);
+    const quebradas = itens.reduce((n, o, k) => n + (quebrada(k) ? 1 : 0), 0);
+    return { pcts: larg.map(w => (100 * (w + sobra * w / base) / W).toFixed(2) + '%'), quebradas };
+  }
+
   // Distribui as linhas em quantas folhas forem precisas, medindo a altura real de cada uma.
   function montarPlanilha(titulo, itens, cols) {
     const folhas = [];
-    const cabecalho = '<colgroup>' + cols.map(c => '<col style="width:' + c.pct + '">').join('') + '</colgroup>' +
+    let cabecalho = '<colgroup>' + cols.map(c => '<col style="width:' + c.pct + '">').join('') + '</colgroup>' +
       '<thead><tr>' + cols.map(c => '<th>' + esc(c.t) + '</th>').join('') + '</tr></thead>';
     let corpo = null, limite = 0;
+    let letra = '';
     const nova = function() {
       const f = novaFolhaConteudo('ob-planilha');
       f.querySelector('.ob-corpo').innerHTML = (folhas.length ? '' : '<h3 class="ob-titulo-tabela">' + esc(titulo) + '</h3>') +
-        '<table class="ob-tabela">' + cabecalho + '<tbody></tbody></table>';
+        '<table class="ob-tabela"' + (letra ? ' style="font-size:' + letra + '"' : '') + '>' + cabecalho + '<tbody></tbody></table>';
       corpo = f.querySelector('tbody');
       limite = limiteFolha(f);
       folhas.push(f);
@@ -592,17 +663,39 @@
       corpo.appendChild(tr);
       if (tr.getBoundingClientRect().bottom > limite && corpo.children.length > 1) { tr.remove(); nova(); corpo.appendChild(tr); }
     };
+    // Linha de total: nº de obras, soma da extensão e dos valores (projeto, aprovado, contrato; 30/11/2026).
+    const soma = campo => itens.reduce((s, o) => s + (Number(o[campo]) || 0), 0);
+    // Coluna fixa sem nenhum valor (07/12/2026, ex.: valor aprovado do Tesouro): total "-", não "R$ 0,00".
+    const totalDe = c => c.ext ? fmtKmTabela(soma('ext_contrato_km')) : c.soma ? (itens.some(o => !vazio(o[c.soma])) ? fmtReais(soma(c.soma)) : '-') : null;
     nova();
+    // Larguras pelo texto desta planilha (21/12/2026): valem para todas as folhas dela. Se ainda sobra obra com 2 linhas,
+    // a letra das linhas diminui de 0,2 em 0,2 pt (6,2 → no mínimo 5,4 pt) até nenhuma quebrar; sem chegar a zero,
+    // fica a letra com menos quebras (a maior, no empate). O cabeçalho segue 5,6 pt (ou a letra das linhas, se menor).
+    const tabela0 = folhas[0].querySelector('.ob-tabela');
+    let medida = largurasPeloTexto(tabela0, itens, cols, cols.map(totalDe));
+    if (medida && medida.quebradas) {
+      let melhor = { medida, letra: '' };
+      for (let pt = 6.0; pt >= 5.39 && melhor.medida.quebradas; pt -= 0.2) {
+        tabela0.style.fontSize = pt.toFixed(1) + 'pt';
+        const m = largurasPeloTexto(tabela0, itens, cols, cols.map(totalDe));
+        if (m && m.quebradas < melhor.medida.quebradas) melhor = { medida: m, letra: pt.toFixed(1) + 'pt' };
+      }
+      medida = melhor.medida;
+      letra = melhor.letra;
+      tabela0.style.fontSize = letra;
+    }
+    const pcts = medida && medida.pcts;
+    if (pcts) {
+      cabecalho = cabecalho.replace(/<colgroup>.*<\/colgroup>/, '<colgroup>' + pcts.map(p => '<col style="width:' + p + '">').join('') + '</colgroup>');
+      folhas[0].querySelectorAll('.ob-tabela col').forEach((col, i) => { col.style.width = pcts[i]; });
+      limite = limiteFolha(folhas[0]);
+    }
     itens.forEach(function(o) {
       const tr = document.createElement('tr');
       tr.style.background = estiloObra(o).fundo;
       tr.innerHTML = cols.map(c => { const v = c.v(o); return '<td' + (c.classe ? ' class="' + c.classe + '"' : '') + '>' + esc(vazio(v) ? '-' : v) + '</td>'; }).join('');
       por(tr);
     });
-    // Linha de total: nº de obras, soma da extensão e dos valores (projeto, aprovado, contrato; 30/11/2026).
-    const soma = campo => itens.reduce((s, o) => s + (Number(o[campo]) || 0), 0);
-    // Coluna fixa sem nenhum valor (07/12/2026, ex.: valor aprovado do Tesouro): total "-", não "R$ 0,00".
-    const totalDe = c => c.ext ? fmtKmTabela(soma('ext_contrato_km')) : c.soma ? (itens.some(o => !vazio(o[c.soma])) ? fmtReais(soma(c.soma)) : '-') : null;
     const tr = document.createElement('tr');
     tr.className = 'total';
     const rotulo = 'TOTAL · ' + itens.length + (itens.length === 1 ? ' OBRA' : ' OBRAS');

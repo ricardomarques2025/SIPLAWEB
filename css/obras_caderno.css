@@ -88,6 +88,8 @@
 .ob-titulo-tabela { margin: 2mm 0 2mm; color: #00a863; font-size: 10.5pt; font-weight: 700; }
 /* Folha de continuação da planilha (sem título): a tabela começa abaixo do logo (11/12/2026; antes o logo cobria o cabeçalho). */
 .ob-planilha .ob-corpo > .ob-tabela:first-child { margin-top: 5mm; }
+/* Cabeçalho das planilhas menor (21/12/2026): o título não alarga a coluna além dos dados (uma linha por obra). */
+.ob-planilha .ob-tabela th { font-size: min(5.6pt, 1em); }
 
 /* Planilha */
 .ob-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 6.2pt; }
