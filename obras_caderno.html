@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caladea:wght@400;700&display=swap" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/caderno.css?v=2026-12-21.01" />
-  <link rel="stylesheet" href="css/obras_caderno.css?v=2026-12-21.01" />
+  <link rel="stylesheet" href="css/caderno.css?v=2026-12-21.02" />
+  <link rel="stylesheet" href="css/obras_caderno.css?v=2026-12-21.02" />
 </head>
 <body>
   <div class="barra-caderno">
@@ -45,18 +45,20 @@
 
   <div id="paginas"></div>
 
-  <!-- Prancha no formato da jurisdição (css/caderno.css); só a tabela do rodapé muda. -->
+  <!-- Prancha (21/12/2026, layout do Rodrigo/DPL, "Layout de mapa - Goiânia Goianira Bueiro 1.pdf"): título verde fora do
+       mapa, localizador maior com legenda própria, créditos com logos e data, tabela na largura da folha com cabeçalho
+       verde. Base em css/caderno.css (a mesma da Jurisdição); o que muda está em css/obras_caderno.css (.prancha-obra). -->
   <template id="tplPrancha">
-    <section class="folha prancha">
+    <section class="folha prancha prancha-obra">
       <div class="col-esq">
-        <div class="caixa localizador"><div class="mapa-loc"></div></div>
+        <div class="caixa localizador"><div class="mapa-loc"></div><div class="loc-titulo">MAPA DE LOCALIZAÇÃO</div></div>
         <div class="caixa legenda"></div>
         <div class="caixa creditos">
-          <img src="data/Logo_GOINFRA_DPL_2025.png" alt="DPL · GOINFRA · SEINFRA · Governo de Goiás" />
+          <img src="img/obras/logos_prancha.png" alt="GOINFRA · SEINFRA · Governo de Goiás" />
           <p>SISTEMA DE COORDENADAS GEODÉSICO: DATUM SIRGAS 2000<br>
-            Dados Vetoriais: ANA, ANTT, DNIT, FUNAI, GOINFRA, IBGE, INCRA, MMA, MUBDG, SIEG e SGP<br>
-            Diretoria de Planejamento - DPL<br>
-            Gerência da Rede Física - PL - GEREF</p>
+            Dados vetoriais: ANA, ANTT, DNIT, FUNAI, GOINFRA, IBGE, INCRA, MMA, MUBDG, SIEG e SGP<br>
+            Diretoria de Planejamento – DPL<br>
+            Gerência da Rede Física – PL – GEREF · Elaboração: <span class="data-elaboracao"></span></p>
         </div>
       </div>
       <div class="moldura">
@@ -77,9 +79,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/acesso.js?v=2026-12-21.01"></script>
-  <script src="js/hidrografia.js?v=2026-12-21.01"></script>
-  <script src="js/caderno_mapa.js?v=2026-12-21.01"></script>
-  <script src="js/obras/caderno.js?v=2026-12-21.01"></script>
+  <script src="js/acesso.js?v=2026-12-21.02"></script>
+  <script src="js/hidrografia.js?v=2026-12-21.02"></script>
+  <script src="js/caderno_mapa.js?v=2026-12-21.02"></script>
+  <script src="js/obras/caderno.js?v=2026-12-21.02"></script>
 </body>
 </html>

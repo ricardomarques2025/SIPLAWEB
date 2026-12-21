@@ -205,21 +205,25 @@
   const estiloLicitacao = e => ({ contorno: clarear(e.contorno, 0.35), miolo: clarear(e.miolo, 0.5), fundo: e.fundo });
   const estiloMapaObra = o => emLicitacao(o) ? estiloLicitacao(estiloObra(o)) : estiloObra(o);
 
-  // Icones das obras pontuais (img/obras/icones), pela intervencao; a primeira regra que casa vale.
-  // Obra pontual sem icone fica com a bolinha nas cores padrao ("Outras" na legenda).
+  // Icones das obras pontuais (img/obras/icones/p_*.svg), na ordem e com os nomes do modelo do Rodrigo/DPL (21/12/2026:
+  // círculo branco, contorno e desenho pretos). A primeira regra que casa vale (pela intervenção; a interseção também
+  // pela descrição, porque as interseções em desnível e os viadutos estão cadastrados como OAE).
+  // Obra pontual sem icone fica com a bolinha nas cores padrao ("Outras" na legenda, só na prancha dela).
   const ICONES = [
-    [/aer[oó]dromo/i, 'aerodromo', 'Aeródromo'],
-    // Bueiro = OAC; Ponte e Viaduto = OAE (13/11/2026)
-    [/bueiro|\boac\b/i, 'bueiro', 'OAC'],
-    [/duplica/i, 'duplicacao', 'Duplicação'],
-    [/paviment/i, 'pavimentacao', 'Pavimentação'],
-    [/ponte|viaduto|\boae\b/i, 'ponte', 'OAE']
+    [o => /aer[oó]dromo/i.test(o.intervencao || ''), 'p_aerodromo', 'Aeródromo'],
+    [o => /bueiro|\boac\b/i.test(o.intervencao || ''), 'p_oac', 'Implantação de OAC'],   // Bueiro = OAC (13/11/2026)
+    [o => /ponte|viaduto|\boae\b|interse/i.test(o.intervencao || '') && /interse[cç][aã]o em desn[ií]vel|viaduto|trincheira/i.test((o.intervencao || '') + ' ' + (o.descricao || '')),
+      'p_intersecao', 'Interseção em desnível'],
+    [o => /duplica/i.test(o.intervencao || ''), 'p_duplicacao_ponte', 'Duplicação de Ponte'],   // duplicação pontual = de ponte (DPJ, GO-020)
+    [o => /paviment/i.test(o.intervencao || ''), 'p_pavimentacao', 'Pavimentação'],
+    [o => /ponte|\boae\b/i.test(o.intervencao || ''), 'p_ponte', 'Construção de Ponte']
   ];
-  const urlIcone = arq => 'img/obras/icones/' + arq + '.svg?v=cor1-20261105';   // ?v: troca de cor dos ícones (05/11/2026)
+  const ORDEM_LEGENDA_PONTUAIS = ['Aeródromo', 'Construção de Ponte', 'Duplicação de Ponte', 'Implantação de OAC', 'Interseção em desnível', 'Pavimentação'];
+  const urlIcone = arq => 'img/obras/icones/' + arq + '.svg?v=20261221';
   const soPontos = geos => geos.length > 0 && geos.every(g => /Point/.test(g.type));
   function iconeObra(o, geos) {
     if (!soPontos(geos)) return null;
-    const i = ICONES.find(x => x[0].test(o.intervencao || ''));
+    const i = ICONES.find(x => x[0](o));
     return i ? urlIcone(i[1]) : null;
   }
 
@@ -865,18 +869,21 @@
   }
 
   // ---------- Prancha (formato da jurisdicao) ----------
-  // Legenda igual em todas as pranchas: base (localidade, municipio, rodovias) e os tipos de obra, lineares (cores)
-  // e pontuais (icones, em ordem alfabetica, como nos cadernos da GOINFRA).
-  function legendaHTML() {
+  // Legenda: base (localidade, municipio, rodovias) e os tipos de obra, lineares (cores) e pontuais (icones, na ordem do
+  // modelo do Rodrigo/DPL). 21/12/2026: saíram "Sinalização" e "Outras" das lineares (riscados no modelo) e "Outras" das
+  // pontuais; voltam só na prancha da obra que é desse tipo (DSV, DMA, DOC...), para nenhuma obra ficar sem legenda.
+  function legendaHTML(o, geos) {
     const linhaLeg = CadernoMapa.linhaLeg;
     const amostraIcone = url => '<img class="leg-icone" src="' + url + '" alt="">';
-    const lineares = ESTILOS.filter(e => e[2]).map(e => linhaLeg(CadernoMapa.amostraDestaque(e[1], false), e[2]))
-      .concat(linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, false), 'Outras'))
+    const pontual = soPontos(geos), estilo = estiloObra(o);
+    const naLegenda = e => e[2] && (e[2] !== 'Sinalização' || (!pontual && e[1] === estilo));
+    const lineares = ESTILOS.filter(naLegenda).map(e => linhaLeg(CadernoMapa.amostraDestaque(e[1], false), e[2]))
+      .concat(!pontual && geos.length && estilo === ESTILO_PADRAO ? [linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, false), 'Outras')] : [])
       .concat(ESTILOS.filter(e => TIPOS_LICITACAO.indexOf(e[2]) >= 0)
         .map(e => linhaLeg(CadernoMapa.amostraDestaque(estiloLicitacao(e[1]), false), 'Licitação - ' + e[2])));
-    const pontuais = ICONES.slice().sort((a, z) => a[2].localeCompare(z[2], 'pt-BR')).map(i => linhaLeg(amostraIcone(urlIcone(i[1])), i[2]))
-      .concat(linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, true), 'Outras'));
-    return CadernoMapa.legendaBase() +
+    const pontuais = ORDEM_LEGENDA_PONTUAIS.map(n => ICONES.find(i => i[2] === n)).map(i => linhaLeg(amostraIcone(urlIcone(i[1])), i[2]))
+      .concat(pontual && !iconeObra(o, geos) ? [linhaLeg(CadernoMapa.amostraDestaque(ESTILO_PADRAO, true), 'Outras')] : []);
+    return CadernoMapa.legendaBase().replace(/RODOVIA<br>/g, 'RODOVIA ') +
       '<div class="leg-obras"><div class="cab">OBRAS LINEARES</div>' + lineares.join('') + '</div>' +
       '<div class="leg-obras"><div class="cab">OBRAS PONTUAIS</div>' + pontuais.join('') + '</div>';
   }
@@ -887,8 +894,8 @@
     const v = x => vazio(x) ? '-' : x;
     const cols = [['ID', 3, num(o)], ['PROPOSTA', 6.5, v(o.proposta)], ['FASE', 6.5, v(CONFIG_ORIGEM.DOR.fase.valor(o))],
       ['RODOVIA', 7, v(o.rodovia)], ['INTERVENÇÃO', 8.5, v(o.intervencao)], ['DESCRIÇÃO', 15.5, v(o.descricao)],
-      ['EXTENSÃO (Km)', 6, v(fmtKm(o.ext_contrato_km))], ['STATUS', 8, v(o.status)], ['VALOR APROVADO', 11, fmtReais(o.valor_aprovado)],
-      ['VALOR TOTAL', 11, fmtReais(o.valor_contrato)], ['FONTE', 7.5, v(o.fonte)], ['PROCESSO', 11, v(o.sei)], ['CONTRATO', 11, v(o.contrato)]]   // CONTRATO 8 → 11 e DESCRIÇÃO 18,5 → 15,5 (11/12/2026): o nº do contrato quebrava em 3 linhas;
+      ['EXTENSÃO (km)', 6, v(fmtKm(o.ext_contrato_km))], ['STATUS', 8, v(o.status)], ['VALOR APROVADO', 11, fmtReais(o.valor_aprovado)],
+      ['VALOR CONTRATO', 11, fmtReais(o.valor_contrato)], ['FONTE', 7.5, v(o.fonte)], ['PROCESSO', 11, v(o.sei)], ['CONTRATO', 11, v(o.contrato)]]   // CONTRATO 8 → 11 e DESCRIÇÃO 18,5 → 15,5 (11/12/2026): o nº do contrato quebrava em 3 linhas;
     const soma = cols.reduce((s, c) => s + c[1], 0);
     tabela.classList.remove('com-valor');
     tabela.classList.add('rodape-dor');
@@ -897,22 +904,40 @@
       '<tbody><tr>' + cols.map(c => '<td>' + esc(c[2]) + '</td>').join('') + '</tr></tbody>';
   }
 
+  // Rosa dos ventos pequena (21/12/2026): quatro pontas, N/S/L/O, como no modelo do Rodrigo/DPL.
+  const ROSA_SIMPLES = (function() {
+    const ponta = (ang, comp, larg) => {
+      const pt = a => [50 + Math.sin(a) * comp, 50 - Math.cos(a) * comp].map(v => v.toFixed(1)).join(',');
+      const lado = s => [50 + Math.sin(ang + s * Math.PI / 2) * larg, 50 - Math.cos(ang + s * Math.PI / 2) * larg].map(v => v.toFixed(1)).join(',');
+      return '<polygon points="50,50 ' + pt(ang) + ' ' + lado(-1) + '" fill="#000"/><polygon points="50,50 ' + pt(ang) + ' ' + lado(1) + '" fill="#fff" stroke="#000" stroke-width="1.6"/>';
+    };
+    const txt = (x, y, t) => '<text x="' + x + '" y="' + y + '" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="middle" font-family="Arial">' + t + '</text>';
+    return '<svg viewBox="0 0 100 100">' + [0, 90, 180, 270].map(a => ponta(a * Math.PI / 180, 33, 8)).join('') +
+      txt(50, 8, 'N') + txt(50, 93, 'S') + txt(92, 51, 'L') + txt(8, 51, 'O') + '</svg>';
+  })();
+
   function montarPrancha(o, base, numero, folhaExistente) {
     const folha = $('tplPrancha').content.firstElementChild.cloneNode(true);
     if (folhaExistente) folhaExistente.replaceWith(folha); else $('paginas').appendChild(folha);
     const q = sel => folha.querySelector(sel);
 
-    q('.titulo-mapa').textContent = [o.rodovia, o.descricao].filter(Boolean).join(', ');
+    // Título (21/12/2026, modelo do Rodrigo/DPL): só a descrição, em maiúsculas e verde, fora do mapa; sem descrição, a rodovia.
+    q('.titulo-mapa').textContent = o.descricao || o.rodovia || '';
+    q('.data-elaboracao').textContent = new Date().toLocaleDateString('pt-BR');
     // Título longo (11/12/2026): a letra diminui até caber na caixa (antes passava da caixa sobre o mapa).
     const tit = q('.titulo-mapa');
-    for (let tam = 13.5; tit.scrollHeight > tit.clientHeight + 1 && tam > 8; ) { tam -= 0.5; tit.style.fontSize = tam + 'pt'; }
+    for (let tam = 16; tit.scrollHeight > tit.clientHeight + 1 && tam > 8; ) { tam -= 0.5; tit.style.fontSize = tam + 'pt'; }
     // Ainda maior (descrições da DMA com vários itens): corta no fim com reticências.
     if (tit.scrollHeight > tit.clientHeight + 1) {
       tit.title = tit.textContent;
       const palavras = tit.textContent.split(' ');
       while (palavras.length > 3 && tit.scrollHeight > tit.clientHeight + 1) { palavras.pop(); tit.textContent = palavras.join(' ').replace(/[\s,;:.\/-]+$/, '') + '…'; }
     }
-    q('.legenda').innerHTML = legendaHTML();
+    const geos = geometriaObra(o);
+    // Legenda num bloco interno: se passar da caixa (ex.: obra com "Outras"), o bloco é reduzido aos poucos (até 80%).
+    q('.legenda').innerHTML = '<div class="leg-conteudo">' + legendaHTML(o, geos) + '</div>';
+    const leg = q('.legenda'), legIn = leg.firstElementChild;
+    for (let z = 1; leg.scrollHeight > leg.clientHeight + 1 && z > 0.81; ) { z -= 0.02; legIn.style.zoom = z.toFixed(2); }
     q('.tabela-rodape th:nth-child(4)').textContent = (CONFIG_ORIGEM[o.origem] || {}).trecho || 'DESCRIÇÃO';
     // Valor do projeto (30/11/2026): coluna depois do STATUS, só quando a obra tem o valor (DPL, DPJ).
     const comValor = !vazio(o.valor_projeto);
@@ -928,13 +953,13 @@
     CadernoMapa.caberTabela(q('.tabela-rodape'), folha);
     q('.numero-pagina').textContent = numero == null ? '' : numero;
 
-    const geos = geometriaObra(o);
     const icone = iconeObra(o, geos);
     const p = CadernoMapa.montarMapa(folha, base, {
       geometria: geos, icone: icone, estilo: soPontos(geos) && !icone ? ESTILO_PADRAO : estiloMapaObra(o),
       // Obra curta (ponte, bueiro) aparece com o entorno, sem aproximar demais.
       zoomMax: soPontos(geos) ? 13 : 14
     });
+    q('.norte').innerHTML = ROSA_SIMPLES;   // rosa pequena, só N/S/L/O (modelo de 21/12/2026)
     p.folha = folha;
     return p;
   }

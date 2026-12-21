@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-21.01" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-21.02" />
 </head>
 <body>
 <header class="aj-topo">
@@ -522,9 +522,10 @@
   <p><b>Município</b> (desde 15/12/2026, em todos os cadernos): coluna logo depois do Trecho/Descrição, sempre que alguma obra da planilha tem município (inclusive na DOR e no FUNDEINFRA). Obras em vários municípios aparecem com os nomes separados por "/"; o nome quebra de linha só entre palavras, nunca no meio.</p>
   <p><b>Uma linha por obra</b> (desde 21/12/2026): a largura de cada coluna da planilha é calculada pelo texto das obras daquela planilha, para que cada obra caiba numa linha só. Os títulos ficaram mais curtos (<b>EXT. (km)</b>, <b>PREV. CONCL.</b>) e, se mesmo assim alguma linha ainda quebrar, a letra daquela planilha diminui um pouco (até 5,4 pt). Só textos muito longos (listas de muitos municípios, descrições da DMA) continuam em mais de uma linha.</p>
   <h2>Mapa de uma obra</h2>
-  <p>Na <a href="#obras-ficha">ficha</a>, botão <b>Mapa A4</b>. O mapa tem o mesmo formato das pranchas da Jurisdição; dá para arrastar e aproximar antes de imprimir. Na página, a lista no alto troca de obra. Nas obras da <b>DOR</b> (desde 07/12/2026), a tabela de baixo tem as colunas do caderno da GOINFRA: ID, Proposta, Fase, Rodovia, Intervenção, Descrição, Extensão, Status, Valor aprovado, Valor total (do contrato), Fonte, Processo e Contrato.</p>
+  <p>Na <a href="#obras-ficha">ficha</a>, botão <b>Mapa A4</b>. O mapa tem o mesmo formato das pranchas da Jurisdição; dá para arrastar e aproximar antes de imprimir. Na página, a lista no alto troca de obra. Nas obras da <b>DOR</b> (desde 07/12/2026), a tabela de baixo tem as colunas do caderno da GOINFRA: ID, Proposta, Fase, Rodovia, Intervenção, Descrição, Extensão, Status, Valor aprovado, Valor contrato, Fonte, Processo e Contrato.</p>
+  <p><b>Layout</b> (desde 21/12/2026, modelo da DPL): o título da obra fica <b>fora do mapa</b>, em cima, em verde e maiúsculas, como os títulos das planilhas. À esquerda ficam o <b>mapa de localização</b>, a legenda e os créditos (logos GOINFRA, SEINFRA e Governo de Goiás, e a data de <b>elaboração</b>, que é o dia em que o caderno foi gerado). Embaixo, a tabela ocupa a largura da folha, com cabeçalho verde. O conteúdo do mapa continua o mesmo.</p>
   <h2>O que aparece no mapa</h2>
-  <p>Imagem de satélite, municípios, rodovias pela situação, localidades, os <b>cursos d’água</b> da camada Hidrografia (nomes ao longo da linha, sem cobrir a obra, as rodovias e os outros nomes; abreviados como <i>Cór.</i> e <i>Rib.</i> quando o nome inteiro não cabe) e o <b>limite dos estados</b>, com a sigla de cada estado quando a folha mostra uma divisa. Obras pontuais aparecem com ícone: OAE — ponte ou viaduto (marrom), OAC — bueiro (cinza), aeródromo (amarelo). <b>Obras em licitação</b> (etapas Licitação, Publicado, Homologado e Termo Aditivo) aparecem com a cor do tipo em <b>tom claro</b> (legenda: Licitação - Duplicação, Pavimentação, Restauração).</p>
+  <p>Imagem de satélite, municípios, rodovias pela situação, localidades, os <b>cursos d’água</b> da camada Hidrografia (nomes ao longo da linha, sem cobrir a obra, as rodovias e os outros nomes; abreviados como <i>Cór.</i> e <i>Rib.</i> quando o nome inteiro não cabe) e o <b>limite dos estados</b>, com a sigla de cada estado quando a folha mostra uma divisa. Obras pontuais aparecem com ícone (círculo branco, desde 21/12/2026): <b>Aeródromo</b>, <b>Construção de Ponte</b> (OAE), <b>Duplicação de Ponte</b> (duplicação num ponto), <b>Implantação de OAC</b> (bueiro), <b>Interseção em desnível</b> (OAE descrita como interseção em desnível, viaduto ou trincheira) e <b>Pavimentação</b>. A legenda mostra esses seis; "Outras" (pontuais sem ícone) e "Sinalização" só aparecem no mapa da obra que é desse tipo. <b>Obras em licitação</b> (etapas Licitação, Publicado, Homologado e Termo Aditivo) aparecem com a cor do tipo em <b>tom claro</b> (legenda: Licitação - Duplicação, Pavimentação, Restauração).</p>
 </article>
 
 <article id="obras-tracado" data-cat="Obras" data-titulo="Traçado da obra" data-termos="traçado vínculo segmento SRE malha selecionar no mapa shift intervalo ponto coordenada marcar no mapa tipo ponto linha área" data-rel="jurisdicao-tracado glossario">
@@ -855,7 +856,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-21.01"></script>
-<script src="js/ajuda.js?v=2026-12-21.01"></script>
+<script src="js/acesso.js?v=2026-12-21.02"></script>
+<script src="js/ajuda.js?v=2026-12-21.02"></script>
 </body>
 </html>
