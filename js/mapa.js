@@ -47,8 +47,8 @@ var originalZoom = map.getZoom();
 var CONFIG_AERO = {
   zoomMinimo: 8,
   aerodromo: {
-    tamanho: 25,
-    icone: 'data/aerodromo.svg?v=20261222b'
+    tamanho: 28,   // 22/12/2026: contorno preto dobrado para fora (desenho maior), avião do mesmo tamanho de antes
+    icone: 'data/aerodromo.svg?v=20261222c'
   },
   aeroporto: {
     tamanho: 30,
