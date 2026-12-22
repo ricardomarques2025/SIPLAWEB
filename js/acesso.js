@@ -353,13 +353,25 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-22.06';
+  var VERSAO_SITE = '2026-12-22.07';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.42', '22/12/2026', [
+      'Polo Goiânia e Pedágios viraram botões grandes em Camadas de referência, com uma engrenagem que abre a lista de itens: marcar ou desmarcar um item muda o mapa e a legenda na hora (marcar um item também liga a camada).',
+      'Polo Goiânia: a engrenagem escolhe os trechos do convênio (GO-020, GO-060, GO-070, GO-080 Trecho 1 e Trecho 2), todos marcados de início; a legenda mostra só os marcados e o total em km. A camada Concessões saiu do mapa.',
+      'Pedágios agrupados por rota, cada uma com cor própria no ícone: Rota do Pequi, Rota Verde, Rota Agro e Rota Sertaneja (nomes oficiais da ANTT) e, onde não há nome oficial, a concessionária (Ecovias do Araguaia, Ecovias do Cerrado, Ecovias Minas Goiás, Consórcio Caminho do Sol, Via 040 desativada). Legenda por rota com a quantidade, campo Rota no popup e na tabela. Três praças da Rota Verde que não apareciam (Indiara, Jandaia e Acreúna) agora estão no mapa: 32 ao todo.',
+      'Símbolo do aeródromo em amarelo neon com contorno preto, para destacar no mapa.',
+      'Caderno de obras (21/12): cada obra ocupa uma linha nas planilhas e as pranchas seguem o modelo da DPL (título verde, mapa de localização maior, logos, tabela verde e ícones novos).'
+    ], [
+      'Polo Goiânia e Pedágios têm uma engrenagem para escolher o que aparece no mapa.',
+      'Os pedágios agora são separados por rota, cada uma com sua cor.',
+      'O aeródromo ganhou um símbolo amarelo, mais fácil de ver.',
+      'No caderno de obras, cada obra ocupa uma linha só e as pranchas seguem o modelo da DPL.'
+    ]],
     ['3.41', '15/12/2026', [
       'Eixos do Programa de Gestão de Estruturas com os nomes do PGE em todo o site: seletor de origem da tabela ("Eixo 5: GME – Goiás em Movimento Estruturas"...), títulos da legenda, legenda das placas e dica dos botões (Eixo 1: Manutenção de OAE em rodovias estaduais pavimentadas; Eixo 2: GPP – Goiás de Ponta a Ponte; Eixo 3: Obras firmadas em parcerias com entes externos; Eixo 4: Novas obras estaduais; Eixo 5: GME – Goiás em Movimento Estruturas; Eixo 6: GMK – Goiás em Movimento Kalungas).'
     ], [
