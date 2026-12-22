@@ -43,16 +43,16 @@
 .ob-numero:empty { display: none; }
 .ob-numero.claro { background: #f2f2f2; color: #000; box-shadow: 0 0.3mm 1mm rgba(0,0,0,.25); }
 
-.ob-capa { background: url('../img/obras/capa.jpg') center / 100% 100% no-repeat; }
+.ob-capa { background: url('../img/obras/capa.jpg?v=20261222') center / 100% 100% no-repeat; }
 .ob-capa-titulo {
-  position: absolute; left: 6%; bottom: 5.5%; max-width: 40%;
+  position: absolute; left: 6%; bottom: 5.5%; max-width: 29%; /* 22/12/2026: até antes do bloco da DPL na faixa verde */
   color: #fff; font-weight: 700; font-size: 18pt; line-height: 1.55; letter-spacing: .01em;
 }
 .ob-capa-ano { display: block; font-size: 13pt; opacity: .92; }
 
 /* Abertura (07/12/2026, como no caderno da GOINFRA de 26/11/2026): ficha com referência e revisões; autoridades */
 .ob-ficha, .ob-autoridades { font-family: Cambria, Caladea, Georgia, serif; }
-.ob-ficha { background: url('../img/obras/secao.jpg') center / 100% 100% no-repeat; }
+.ob-ficha { background: url('../img/obras/secao.jpg?v=20261222') center / 100% 100% no-repeat; }
 .ob-ficha-ref {
   position: absolute; left: 50%; top: 13mm; transform: translateX(-50%); width: 118mm;
   border: 0.25mm solid #7f7f7f; padding: 2mm 3mm; font-size: 8.6pt; line-height: 1.35; text-align: center; outline: none;
@@ -77,7 +77,7 @@
   color: #fff; font-weight: 700; font-size: 18pt; line-height: 1.55; text-align: center; white-space: nowrap;
 }
 
-.ob-secao { background: url('../img/obras/secao.jpg') center / 100% 100% no-repeat; padding: 12mm 0 0 17.5mm; }
+.ob-secao { background: url('../img/obras/secao.jpg?v=20261222') center / 100% 100% no-repeat; padding: 12mm 0 0 17.5mm; }
 .ob-secao h1, .ob-secao h2 { margin: 0; font-weight: 700; font-size: 18pt; line-height: 1.45; }
 .ob-secao h1 { color: #00a863; }
 .ob-secao h2 { color: #808080; }
@@ -130,7 +130,7 @@
 .ob-resumo-situacao-iv th.ob-cab-cinza { font-weight: 700; }
 
 /* Indice (08/12/2026): só os títulos, uma coluna com pontilhado até a página, sobre a onda verde (modelo pedido) */
-.ob-indice { background: url('../img/obras/secao.jpg') center / 100% 100% no-repeat; }
+.ob-indice { background: url('../img/obras/secao.jpg?v=20261222') center / 100% 100% no-repeat; }
 .ob-indice .ob-corpo { padding-right: 45mm; }
 .ob-indice .indice-colunas { display: block; }
 .ob-indice .indice-linha {
