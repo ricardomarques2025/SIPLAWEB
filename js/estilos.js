@@ -29,6 +29,8 @@ const MAPA_PANES = {
   estradaParquePane: 286,
   // Concessões (Lotes 1 a 3 do Relatório Técnico 2026): logo abaixo do Polo Goiânia.
   concessoesPane: 284,
+  // Faixa dos pedágios (segmento da rodovia com praça, cor da rota): por baixo das rodovias, abaixo das Concessões.
+  pedagiosFaixaPane: 283,
   sreBasePane: 300,
   // Sombra única das obras no mesmo trecho (faixas coladas, js/mapa.js): logo abaixo das obras.
   sombraFaixasPane: 495,

@@ -553,6 +553,10 @@ map.addControl(new LogoMapaControl());
     ['Consórcio Caminho do Sol', '#ea580c'], ['Via 040 (desativada)', '#6b7280']
   ];
   var pedagioRotasSel = {};   // rota: false = desmarcada (sem a chave = marcada)
+  // Faixa nas rodovias (22/12/2026): segmento da rodovia com praça (SNV_REF na Malha Federal, SRE_REF na estadual)
+  // numa faixa semitransparente na cor da rota, por baixo das rodovias. Ligada por padrão; o link da lista desliga.
+  var pedagioFaixaLigada = true;
+  var pedagiosFaixaLayer = null;
   var svgPedagioTexto = null, iconesPedagioCor = {};
   function corRotaPedagio(rota) {
     for (var i = 0; i < ROTAS_PEDAGIO.length; i++) if (ROTAS_PEDAGIO[i][0] === rota) return ROTAS_PEDAGIO[i][1];
@@ -578,6 +582,7 @@ map.addControl(new LogoMapaControl());
     var qtd = {};
     ((pedagiosData && pedagiosData.features) || []).forEach(function(f) { var r = valorSeguro(f, 'ROTA'); qtd[r] = (qtd[r] || 0) + 1; });
     lista.innerHTML = '<div class="cl-acoes"><button type="button" data-acao="todos">Marcar todas</button><button type="button" data-acao="nenhum">Desmarcar todas</button></div>' +
+      '<div class="cl-acoes"><button type="button" data-acao="faixa">' + (pedagioFaixaLigada ? 'Ocultar faixa nas rodovias' : 'Mostrar faixa nas rodovias') + '</button></div>' +
       ROTAS_PEDAGIO.map(function(r) { return caixaConfig(r[0], r[0], rotaMarcadaPedagio(r[0]), { cor: urlIconePedagio(r[1]), qtd: qtd[r[0]] || 0 }); }).join('');
   }
   var oaeLayer = null;
@@ -4881,6 +4886,7 @@ map.addControl(new LogoMapaControl());
       map.removeLayer(pedagiosLayer);
       pedagiosLayer = null;
     }
+    if (pedagiosFaixaLayer) { map.removeLayer(pedagiosFaixaLayer); pedagiosFaixaLayer = null; }
 
     if (!pedagiosFiltroAtivo || !pedagiosData || !pedagiosData.features) { renderizarLegendaPedagios(); return; }
     if (svgPedagioTexto === null) {
@@ -4914,7 +4920,36 @@ map.addControl(new LogoMapaControl());
     });
 
     if (pedagiosLayer.getLayers().length) pedagiosLayer.addTo(map);
+    desenharFaixaPedagios();
     renderizarLegendaPedagios();
+  }
+
+  // Segmentos com praça visível (mesmos filtros dos ícones), na cor da rota; sem clique (o clique vai para a rodovia).
+  function desenharFaixaPedagios() {
+    if (!pedagioFaixaLigada) return;
+    var corSnv = {}, corSre = {};
+    pedagiosData.features.forEach(function(f) {
+      if (!pedagioPassaFiltro(f) || !tcPassa('pedagios', f)) return;
+      var cor = corRotaPedagio(valorSeguro(f, 'ROTA'));
+      var snv = valorSeguro(f, 'SNV_REF'), sre = valorSeguro(f, 'SRE_REF');
+      if (snv) corSnv[snv] = cor;
+      if (sre) corSre[sre] = cor;
+    });
+    var feicoes = [];
+    ((snvData && snvData.features) || []).forEach(function(f) {
+      var c = valorSeguro(f, 'SNV') || valorSeguro(f, 'GEOCOD');
+      if (corSnv[c]) feicoes.push({ type: 'Feature', geometry: f.geometry, properties: { cor: corSnv[c] } });
+    });
+    ((sreBaseData && sreBaseData.features) || []).forEach(function(f) {
+      var c = valorSeguro(f, 'GEOCOD');
+      if (corSre[c]) feicoes.push({ type: 'Feature', geometry: f.geometry, properties: { cor: corSre[c] } });
+    });
+    if (!feicoes.length) return;
+    pedagiosFaixaLayer = L.geoJSON({ type: 'FeatureCollection', features: feicoes }, {
+      pane: 'pedagiosFaixaPane',
+      interactive: false,
+      style: function(f) { return { color: f.properties.cor, weight: 14, opacity: 0.45, lineCap: 'round', lineJoin: 'round' }; }
+    }).addTo(map);
   }
 
   function renderizarLegendaPedagios() {
@@ -4939,6 +4974,12 @@ map.addControl(new LogoMapaControl());
         '" alt="" aria-hidden="true" /></span><div class="legenda-texto">' + escapeHtml(r[0] || 'Sem rota') + ' (' + qtd[r[0]] + ')</div>';
       alvo.appendChild(div);
     });
+    if (pedagiosFaixaLayer) {
+      var nota = document.createElement('div');
+      nota.className = 'legenda-nota-polo';
+      nota.textContent = 'Faixa colorida: segmento da rodovia com praça de pedágio';
+      alvo.appendChild(nota);
+    }
 
     bloco.style.display = '';
   }
@@ -9471,6 +9512,7 @@ map.addControl(new LogoMapaControl());
     if (areasUrbanasLayer) { map.removeLayer(areasUrbanasLayer); areasUrbanasLayer = null; }
     if (aeroLayer) { map.removeLayer(aeroLayer); aeroLayer = null; }
     if (pedagiosLayer) { map.removeLayer(pedagiosLayer); pedagiosLayer = null; }
+    if (pedagiosFaixaLayer) { map.removeLayer(pedagiosFaixaLayer); pedagiosFaixaLayer = null; }
     if (oaeLayer) { map.removeLayer(oaeLayer); oaeLayer = null; }
     limparCamadasRegras();
 
@@ -9585,6 +9627,7 @@ map.addControl(new LogoMapaControl());
     pedagioTipoFiltro = '';
     pedagioContratoFiltro = '';
     pedagioRotasSel = {};
+    pedagioFaixaLigada = true;
     montarListaPedagios();
     var selectPedagioTipoOn = document.getElementById('pedagioTipoSelect');
     if (selectPedagioTipoOn) selectPedagioTipoOn.value = '';
@@ -10186,6 +10229,12 @@ map.addControl(new LogoMapaControl());
     listaPedagiosEl.addEventListener('click', function(e) {
       var acao = e.target && e.target.dataset && e.target.dataset.acao;
       if (!acao) return;
+      if (acao === 'faixa') {
+        pedagioFaixaLigada = !pedagioFaixaLigada;
+        montarListaPedagios();
+        desenharPedagios();
+        return;
+      }
       ROTAS_PEDAGIO.forEach(function(r) { pedagioRotasSel[r[0]] = acao === 'todos'; });
       if (acao === 'todos') pedagiosFiltroAtivo = true;
       montarListaPedagios();
