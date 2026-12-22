@@ -120,6 +120,8 @@
 .ob-resumo tbody th { text-align: center; font-weight: 700; width: 24%; }
 /* Resumo no modelo do caderno da GOINFRA de 26/11/2026: canto vazio e coluna TOTAL em cinza e negrito */
 .ob-resumo thead th.ob-cab-vazio { background: #fff; border-color: #d9d9d9; }
+/* INDICADOR (22/12/2026): fundo verde e letra branca, como o cabeçalho da GOINFRA */
+.ob-resumo thead th.ob-cab-indicador { background: #00b050; color: #fff; }
 .ob-resumo td.ob-resumo-total { background: #d9d9d9; font-weight: 700; }
 /* Resumo do FUNDEINFRA por situação (08/12/2026): concluídas, contratadas, licitação */
 .ob-resumo-situacao { margin-bottom: 4mm; }

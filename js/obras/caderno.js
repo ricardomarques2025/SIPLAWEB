@@ -748,7 +748,7 @@
       '<td class="ob-resumo-total">' + fmt(f(todos)) + '</td></tr>';
     // NOVA_FOLHA na frente: cada capítulo começa numa folha nova do resumo, como no PDF (andamento; licitação).
     const blocos = [NOVA_FOLHA + '<h3 class="ob-titulo-tabela">' + esc(r.titulo) + '</h3>' +
-      '<table class="ob-tabela ob-resumo"><thead><tr><th class="ob-cab-cinza">INDICADOR</th>' + grupos.map(thGrupo).join('') +
+      '<table class="ob-tabela ob-resumo"><thead><tr><th class="ob-cab-indicador">INDICADOR</th>' + grupos.map(thGrupo).join('') +
       '<th class="ob-cab-cinza">TOTAL</th></tr></thead><tbody>' +
       linha('QUANTIDADE', i => i.length, String) +
       linha('EXTENSÃO (km)', somaKm, fmtKmTabela) +
@@ -803,7 +803,7 @@
       const lin = (rot, v) => '<tr><th>' + rot + '</th><td>' + esc(v) + '</td></tr>';
       blocos.push((sit.novaFolha ? NOVA_FOLHA : '') + '<h3 class="ob-titulo-tabela">' + esc(sit.titulo) + '</h3>' +
         '<table class="ob-tabela ob-resumo ob-resumo-situacao"><colgroup><col style="width:58%"><col></colgroup>' +
-        '<thead><tr><th class="ob-cab-cinza">INDICADOR</th><th class="ob-cab-cinza">TOTAL</th></tr></thead><tbody>' +
+        '<thead><tr><th class="ob-cab-indicador">INDICADOR</th><th class="ob-cab-cinza">TOTAL</th></tr></thead><tbody>' +
         lin('QUANTIDADE', String(itens.length)) + lin('EXTENSÃO (km)', fmtKmTabela(somaKm(itens))) +
         lin(tituloAprovado, fmtReais(somaV(itens, aprovado))) + lin('VALOR TOTAL CONTRATADO', fmtReais(somaV(itens, total))) +
         '</tbody></table>');
@@ -825,7 +825,7 @@
     org.capitulos.forEach(function(c) {
       if (c.resumo) { blocos.push.apply(blocos, blocosResumoGrupos(c)); return; }
       const secs = c.secoes;
-      const cab = (primeira) => '<tr><th class="ob-cab-cinza">' + primeira + '</th>' +
+      const cab = (primeira) => '<tr><th class="' + (primeira === 'INDICADOR' ? 'ob-cab-indicador' : 'ob-cab-cinza') + '">' + primeira + '</th>' +
         secs.map((s, i) => '<th style="background:' + CORES_CAB[i % CORES_CAB.length] + ';color:#fff">' + esc(s.titulo || 'OBRAS') + '</th>').join('');
       const todos = secs.flatMap(s => s.itens);
       blocos.push('<h3 class="ob-titulo-tabela">' + esc(c.titulo) + '</h3>' +
