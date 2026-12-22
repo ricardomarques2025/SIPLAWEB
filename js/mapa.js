@@ -474,12 +474,15 @@ map.addControl(new LogoMapaControl());
   // peça; cor e legenda por eixo (Tabela 23 do estudo). Camada separada do Polo Goiânia; arquivo lido só ao ligar.
   var concessoesData = null, concessoesLayer = null, concessoesFiltroAtivo = false, concessoesCarga = null;
   // Botão grande Polo Goiânia/Concessões com engrenagem (22/12/2026; antes, 18/11, um ciclo de 4 estados): o botão liga e
-  // desliga; a lista da engrenagem escolhe os itens: Polo Goiânia (camada do convênio), Lotes 1 a 3 das Concessões e
-  // "só ampliação" (as Concessões sem os trechos do Polo original, concessoesSoAmpliacao). Polo e lotes podem ir juntos.
+  // desliga; a lista da engrenagem tem as 3 opções do ciclo antigo, todas marcadas de início (pedido do usuário):
+  // Polo Goiânia (camada do convênio), Concessões (os 3 lotes inteiros) e Concessões − Polo (só a ampliação). Com
+  // Concessões marcada os lotes vão inteiros; só com Concessões − Polo, vão sem os trechos do Polo (concessoesSoAmpliacao).
   var concessoesLigado = false;
   var concessoesSoAmpliacao = false;
-  var LOTES_CONCESSOES = [['Lote 1', 'Sistema Sudeste Integrado'], ['Lote 2', 'Sistema Oeste Agroindustrial'], ['Lote 3', 'Sistema Centro-Norte Estruturante']];
-  var concessoesItens = { polo: true, 'Lote 1': false, 'Lote 2': false, 'Lote 3': false };
+  var ITENS_CONCESSOES = [['polo', 'Polo Goiânia', 'Convênio de Delegação nº 08/2023 (ANTT)'],
+    ['todas', 'Concessões', 'Lotes 1 a 3 inteiros (Relatório Técnico 2026)'],
+    ['ampliacao', 'Concessões − Polo', 'Lotes 1 a 3 sem os trechos do Polo original (só a ampliação)']];
+  var concessoesItens = { polo: true, todas: true, ampliacao: true };
   // Estrada Parque (03/12/2026): Estrada Parque Nascentes do Araguaia, GO-341 km 82–105 em Mineiros (Projeto de Lei
   // nº 209/2026, ALEGO). Desenho enviado pelo usuário (04/12): 341EGO0010 km 3,08–29,44 da sre_base (SIPLAWEB/DADOS/estrada_parque/gerar_estrada_parque_trecho.py).
   // Arquivo lido só ao ligar; ao ligar, o mapa enquadra o trecho.
@@ -487,24 +490,20 @@ map.addControl(new LogoMapaControl());
   var COR_ESTRADA_PARQUE = '#4ade80';
   function aplicarItensConcessoes() {
     poloGoianiaFiltroAtivo = concessoesLigado && !!concessoesItens.polo;
-    concessoesFiltroAtivo = concessoesLigado && LOTES_CONCESSOES.some(function(l) { return concessoesItens[l[0]]; });
+    concessoesFiltroAtivo = concessoesLigado && !!(concessoesItens.todas || concessoesItens.ampliacao);
+    concessoesSoAmpliacao = !concessoesItens.todas && !!concessoesItens.ampliacao;
   }
-  // Usado pela tabela de atributos ("Filtrar o mapa"): 'polo', 'todas' (os 3 lotes), 'ampliacao' ou 'desligado'.
+  // Usado pela tabela de atributos ("Filtrar o mapa"): liga só a camada da tabela ('polo', 'todas' ou 'ampliacao').
   function definirModoConcessoes(modo) {
     concessoesLigado = modo !== 'desligado';
-    if (concessoesLigado) {
-      concessoesItens.polo = modo === 'polo';
-      LOTES_CONCESSOES.forEach(function(l) { concessoesItens[l[0]] = modo !== 'polo'; });
-      concessoesSoAmpliacao = modo === 'ampliacao';
-    }
+    if (concessoesLigado) ITENS_CONCESSOES.forEach(function(it) { concessoesItens[it[0]] = it[0] === modo; });
     aplicarItensConcessoes();
     if (typeof montarListaConcessoes === 'function') montarListaConcessoes();
   }
   function resumoItensConcessoes() {
-    var partes = [], lotes = LOTES_CONCESSOES.filter(function(l) { return concessoesItens[l[0]]; }).map(function(l) { return l[0].replace('Lote ', ''); });
-    if (concessoesItens.polo) partes.push('Polo Goiânia');
-    if (lotes.length) partes.push((lotes.length === 1 ? 'Lote ' : 'Lotes ') + lotes.join(', ') + (concessoesSoAmpliacao ? ' (só ampliação)' : ''));
-    return partes.length ? partes.join(' · ') : 'nenhum item marcado';
+    var marcados = ITENS_CONCESSOES.filter(function(it) { return concessoesItens[it[0]]; });
+    if (marcados.length === ITENS_CONCESSOES.length) return 'todos os itens';
+    return marcados.length ? marcados.map(function(it) { return it[1]; }).join(' · ') : 'nenhum item marcado';
   }
   function ehTrechoDoPolo(f) { return /^Polo Goi/.test(valorSeguro(f, 'origem')); }
   // Peças das Concessões que valem no estado atual (todas, ou só as que não são do Polo Goiânia original).
@@ -4406,11 +4405,10 @@ map.addControl(new LogoMapaControl());
     if (!concessoesFiltroAtivo) return;
     if (!concessoesData) { carregarConcessoes().then(function(d) { if (d && concessoesFiltroAtivo) desenharConcessoes(); }); return; }
     var soAmpliacao = concessoesSoAmpliacao;
-    var feicoes = feicoesConcessoesDoModo(concessoesData, soAmpliacao).filter(function(f) { return concessoesItens[valorSeguro(f, 'lote')] !== false; });
+    var feicoes = feicoesConcessoesDoModo(concessoesData, soAmpliacao);
     var chaveTabela = soAmpliacao ? 'concessoes_ampliacao' : 'concessoes';
     var leg = document.getElementById('legendaConcessoes');
-    var todosLotes = LOTES_CONCESSOES.every(function(l) { return concessoesItens[l[0]]; });
-    var modoLegenda = (soAmpliacao ? 'ampliacao' : 'todas') + '|' + LOTES_CONCESSOES.map(function(l) { return concessoesItens[l[0]] ? 1 : 0; }).join('');
+    var modoLegenda = soAmpliacao ? 'ampliacao' : 'todas';
     if (leg && leg.dataset.modo !== modoLegenda) {
       leg.dataset.modo = modoLegenda;
       var tituloLeg = document.getElementById('tituloLegendaConcessoes');
@@ -4441,7 +4439,7 @@ map.addControl(new LogoMapaControl());
       var kmPolo = todas.filter(ehTrechoDoPolo).reduce(function(s, f) { return s + (Number(valorSeguro(f, 'ext_estudo')) || 0); }, 0);
       var kmTodas = todas.reduce(function(s, f) { return s + (Number(valorSeguro(f, 'ext_estudo')) || 0); }, 0);
       leg.innerHTML = html + '<div class="legenda-nota-polo"><b>Total ' + formatarNumeroPopup(total, 3) + ' km</b> (extensões do estudo)' +
-        (!todosLotes ? (soAmpliacao ? ', sem os trechos do Polo Goiânia original' : '') + '. Relatório Técnico 2026 (GOINFRA/DPL).' : soAmpliacao
+        (soAmpliacao
           ? ' = ' + formatarNumeroPopup(kmTodas, 3) + ' km das Concessões menos ' + formatarNumeroPopup(kmPolo, 3) + ' km do Polo Goiânia original (GO-020, GO-060, GO-070 e GO-080, Convênio nº 08/2023). Relatório Técnico 2026 (GOINFRA/DPL).'
           : ': ' + formatarNumeroPopup(kmPolo, 3) + ' km do Polo Goiânia original (GO-020, GO-060, GO-070 e GO-080, Convênio nº 08/2023) + ' +
             formatarNumeroPopup(kmTodas - kmPolo, 3) + ' km de ampliação. Relatório Técnico 2026 (GOINFRA/DPL); o popup diz se o trecho é do Polo ou ampliação.') + '</div>';
@@ -10304,26 +10302,21 @@ map.addControl(new LogoMapaControl());
     var lista = document.getElementById('listaConcessoes');
     if (!lista) return;
     lista.innerHTML = '<div class="cl-acoes"><button type="button" data-acao="todos">Marcar todos</button><button type="button" data-acao="nenhum">Desmarcar todos</button></div>' +
-      '<div class="cl-grupo">Polo Goiânia (ANTT)</div>' + caixaConfig('polo', 'Polo Goiânia · Convênio nº 08/2023', concessoesItens.polo) +
-      '<div class="cl-grupo">Concessões (Relatório Técnico 2026)</div>' +
-      LOTES_CONCESSOES.map(function(l) { return caixaConfig(l[0], l[0] + ' · ' + l[1], concessoesItens[l[0]]); }).join('') +
-      caixaConfig('ampliacao', 'Só ampliação (sem os trechos do Polo original)', concessoesSoAmpliacao);
+      ITENS_CONCESSOES.map(function(it) { return caixaConfig(it[0], it[1], concessoesItens[it[0]]) + '<div class="cl-nota">' + escapeHtml(it[2]) + '</div>'; }).join('');
   }
   var listaConcessoesEl = document.getElementById('listaConcessoes');
   if (listaConcessoesEl) {
     listaConcessoesEl.addEventListener('change', function(e) {
       var chave = e.target && e.target.dataset && e.target.dataset.chave;
       if (!chave) return;
-      if (chave === 'ampliacao') concessoesSoAmpliacao = e.target.checked;
-      else concessoesItens[chave] = e.target.checked;
+      concessoesItens[chave] = e.target.checked;
       if (e.target.checked) concessoesLigado = true;
       redesenharConcessoesDoBotao();
     });
     listaConcessoesEl.addEventListener('click', function(e) {
       var acao = e.target && e.target.dataset && e.target.dataset.acao;
       if (!acao) return;
-      concessoesItens.polo = acao === 'todos';
-      LOTES_CONCESSOES.forEach(function(l) { concessoesItens[l[0]] = acao === 'todos'; });
+      ITENS_CONCESSOES.forEach(function(it) { concessoesItens[it[0]] = acao === 'todos'; });
       if (acao === 'todos') concessoesLigado = true;
       montarListaConcessoes();
       redesenharConcessoesDoBotao();
