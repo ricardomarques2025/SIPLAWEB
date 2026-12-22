@@ -586,7 +586,7 @@ map.addControl(new LogoMapaControl());
     ['Consórcio Caminho do Sol', '#ea580c'], ['Via 040 (desativada)', '#6b7280']
   ];
   var pedagioRotasSel = {};   // rota: false = desmarcada (sem a chave = marcada)
-  // Faixa nas rodovias (22/12/2026): segmento da rodovia com praça (SNV_REF na Malha Federal, SRE_REF na estadual)
+  // Faixa nas rodovias (22/12/2026): percurso de cada rota pelas rodovias ligando as praças (data/pedagios_rotas.geojson)
   // numa faixa semitransparente na cor da rota, por baixo das rodovias. Ligada por padrão; o link da lista desliga.
   var pedagioFaixaLigada = true;
   var pedagiosFaixaLayer = null;
@@ -4959,32 +4959,30 @@ map.addControl(new LogoMapaControl());
     renderizarLegendaPedagios();
   }
 
-  // Segmentos com praça visível (mesmos filtros dos ícones), na cor da rota; sem clique (o clique vai para a rodovia).
+  // Percurso de cada rota (22/12/2026): data/pedagios_rotas.geojson (gerado por DADOS/pedagios/gerar_rotas_pedagio.py)
+  // liga as praças da rota pela Malha Federal, contínuo da primeira à última. Aparece a rota marcada com alguma praça
+  // visível (mesmos filtros dos ícones), na cor da rota; sem clique (o clique vai para a rodovia).
+  var pedagiosRotasData = null, pedagiosRotasCarga = null;
   function desenharFaixaPedagios() {
     if (!pedagioFaixaLigada) return;
-    var corSnv = {}, corSre = {};
+    if (!pedagiosRotasData) {
+      if (!pedagiosRotasCarga) pedagiosRotasCarga = fetchGeoJSON('data/pedagios_rotas.geojson?v=20261222', false)
+        .then(function(d) { pedagiosRotasData = d || { features: [] }; desenharPedagios(); })
+        .catch(function() { pedagiosRotasData = { features: [] }; });
+      return;
+    }
+    var visivel = {};
     pedagiosData.features.forEach(function(f) {
-      if (!pedagioPassaFiltro(f) || !tcPassa('pedagios', f)) return;
-      var cor = corRotaPedagio(valorSeguro(f, 'ROTA'));
-      var snv = valorSeguro(f, 'SNV_REF'), sre = valorSeguro(f, 'SRE_REF');
-      if (snv) corSnv[snv] = cor;
-      if (sre) corSre[sre] = cor;
+      if (pedagioPassaFiltro(f) && tcPassa('pedagios', f)) visivel[valorSeguro(f, 'ROTA')] = true;
     });
-    var feicoes = [];
-    ((snvData && snvData.features) || []).forEach(function(f) {
-      var c = valorSeguro(f, 'SNV') || valorSeguro(f, 'GEOCOD');
-      if (corSnv[c]) feicoes.push({ type: 'Feature', geometry: f.geometry, properties: { cor: corSnv[c] } });
-    });
-    ((sreBaseData && sreBaseData.features) || []).forEach(function(f) {
-      var c = valorSeguro(f, 'GEOCOD');
-      if (corSre[c]) feicoes.push({ type: 'Feature', geometry: f.geometry, properties: { cor: corSre[c] } });
-    });
+    var feicoes = (pedagiosRotasData.features || []).filter(function(f) { return visivel[valorSeguro(f, 'ROTA')]; });
     if (!feicoes.length) return;
     pedagiosFaixaLayer = L.geoJSON({ type: 'FeatureCollection', features: feicoes }, {
       pane: 'pedagiosFaixaPane',
       interactive: false,
-      style: function(f) { return { color: f.properties.cor, weight: 14, opacity: 0.45, lineCap: 'round', lineJoin: 'round' }; }
+      style: function(f) { return { color: corRotaPedagio(valorSeguro(f, 'ROTA')), weight: 14, opacity: 0.45, lineCap: 'round', lineJoin: 'round' }; }
     }).addTo(map);
+    renderizarLegendaPedagios();
   }
 
   function renderizarLegendaPedagios() {
@@ -5012,7 +5010,7 @@ map.addControl(new LogoMapaControl());
     if (pedagiosFaixaLayer) {
       var nota = document.createElement('div');
       nota.className = 'legenda-nota-polo';
-      nota.textContent = 'Faixa colorida: segmento da rodovia com praça de pedágio';
+      nota.textContent = 'Faixa colorida: percurso da rota pelas rodovias, ligando as praças';
       alvo.appendChild(nota);
     }
 
