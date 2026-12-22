@@ -48,7 +48,7 @@ var CONFIG_AERO = {
   zoomMinimo: 8,
   aerodromo: {
     tamanho: 25,
-    icone: 'data/aerodromo.svg'
+    icone: 'data/aerodromo.svg?v=20261222'
   },
   aeroporto: {
     tamanho: 30,
