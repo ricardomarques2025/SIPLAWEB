@@ -4966,7 +4966,7 @@ map.addControl(new LogoMapaControl());
   function desenharFaixaPedagios() {
     if (!pedagioFaixaLigada) return;
     if (!pedagiosRotasData) {
-      if (!pedagiosRotasCarga) pedagiosRotasCarga = fetchGeoJSON('data/pedagios_rotas.geojson?v=20261222', false)
+      if (!pedagiosRotasCarga) pedagiosRotasCarga = fetchGeoJSON('data/pedagios_rotas.geojson?v=20261222b', false)
         .then(function(d) { pedagiosRotasData = d || { features: [] }; desenharPedagios(); })
         .catch(function() { pedagiosRotasData = { features: [] }; });
       return;
