@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="css/style.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/jurisdicao.css?v=2026-12-22.09" />
+  <link rel="stylesheet" href="css/style.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/jurisdicao.css?v=2026-12-22.10" />
   <!-- Tema do mapa: o novo (css/tema_novo.css) e o padrao. mapa.html?tema=antigo mostra o visual anterior e fica
        lembrado neste navegador; ?tema=novo volta ao padrao. -->
   <script>
@@ -24,14 +24,14 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
-  <link rel="stylesheet" href="css/tema_novo.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/jurisdicao_tabela.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/obras.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/previa_tracado.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/perfil_elevacao.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/tabela_camadas.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/linha_tempo.css?v=2026-12-22.09" />
-  <link rel="stylesheet" href="css/camadas_edicao.css?v=2026-12-22.09" />
+  <link rel="stylesheet" href="css/tema_novo.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/jurisdicao_tabela.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/obras.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/previa_tracado.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/perfil_elevacao.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/tabela_camadas.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/linha_tempo.css?v=2026-12-22.10" />
+  <link rel="stylesheet" href="css/camadas_edicao.css?v=2026-12-22.10" />
  </head>
 <body>
 <header id="topbar">
@@ -251,7 +251,14 @@
           <button class="filtro-btn base-btn" id="toggleAreasUrbanas" type="button">Áreas urbanas</button>
           <button class="filtro-btn base-btn" id="toggleAreaInfluencia" type="button" aria-pressed="false">Área de Estudo</button>
           <button class="filtro-btn base-btn" id="toggleBuffer" type="button" aria-pressed="false">Área de Influência</button>
-          <button class="filtro-btn base-btn" id="toggleFerrovias" type="button" aria-pressed="false">Ferrovias</button>
+          <!-- Ferrovias (22/12/2026): botão grande liga/desliga; a engrenagem escolhe as ferrovias (campo nome da base) -->
+          <div class="botao-config-grupo" id="grupoFerrovias">
+            <button class="filtro-btn base-btn botao-grande" id="toggleFerrovias" type="button" aria-pressed="false" title="Liga/desliga as ferrovias; a engrenagem escolhe quais aparecem">
+              <span class="bg-titulo">Ferrovias</span><span class="bg-resumo" id="resumoFerrovias"></span>
+            </button>
+            <button class="botao-config" id="configFerrovias" type="button" aria-expanded="false" aria-controls="listaFerrovias" title="Escolher as ferrovias"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button>
+            <div class="config-lista" id="listaFerrovias" hidden></div>
+          </div>
           <!-- Polo Goiânia (22/12/2026): botão grande liga/desliga; a engrenagem escolhe os trechos do Polo (as Concessões saíram do mapa) -->
           <div class="botao-config-grupo" id="grupoConcessoes">
             <button class="filtro-btn base-btn botao-grande" id="toggleConcessoes" type="button" aria-pressed="false"
@@ -621,33 +628,33 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-22.09"></script>
-<script src="js/dados_banco.js?v=2026-12-22.09"></script>
-<script src="js/estilos.js?v=2026-12-22.09"></script>
-<script src="js/tabela_camadas.js?v=2026-12-22.09"></script>
-<script src="js/historico_export.js?v=2026-12-22.09"></script>
-<script src="js/regioes.js?v=2026-12-22.09"></script>
-<script src="js/hidrografia.js?v=2026-12-22.09"></script>
-<script src="js/mapa.js?v=2026-12-22.09"></script>
-<script src="js/unidades_saude.js?v=2026-12-22.09"></script>
-<script src="js/filtro_cabecalho.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/config.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/indicadores.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/store.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/tabela.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/modulo.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/tracado.js?v=2026-12-22.09"></script>
-<script src="js/previa_tracado.js?v=2026-12-22.09"></script>
-<script src="js/perfil_elevacao.js?v=2026-12-22.09"></script>
-<script src="js/jurisdicao/painel.js?v=2026-12-22.09"></script>
-<script src="js/obras/config.js?v=2026-12-22.09"></script>
-<script src="js/obras/store.js?v=2026-12-22.09"></script>
-<script src="js/obras/tracado.js?v=2026-12-22.09"></script>
-<script src="js/obras/painel.js?v=2026-12-22.09"></script>
-<script src="js/linha_tempo.js?v=2026-12-22.09"></script>
-<script src="js/camadas_edicao.js?v=2026-12-22.09"></script>
-<script src="js/impressao.js?v=2026-12-22.09"></script>
-<script src="js/paineis.js?v=2026-12-22.09"></script>
+<script src="js/acesso.js?v=2026-12-22.10"></script>
+<script src="js/dados_banco.js?v=2026-12-22.10"></script>
+<script src="js/estilos.js?v=2026-12-22.10"></script>
+<script src="js/tabela_camadas.js?v=2026-12-22.10"></script>
+<script src="js/historico_export.js?v=2026-12-22.10"></script>
+<script src="js/regioes.js?v=2026-12-22.10"></script>
+<script src="js/hidrografia.js?v=2026-12-22.10"></script>
+<script src="js/mapa.js?v=2026-12-22.10"></script>
+<script src="js/unidades_saude.js?v=2026-12-22.10"></script>
+<script src="js/filtro_cabecalho.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/config.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/indicadores.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/store.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/tabela.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/modulo.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/tracado.js?v=2026-12-22.10"></script>
+<script src="js/previa_tracado.js?v=2026-12-22.10"></script>
+<script src="js/perfil_elevacao.js?v=2026-12-22.10"></script>
+<script src="js/jurisdicao/painel.js?v=2026-12-22.10"></script>
+<script src="js/obras/config.js?v=2026-12-22.10"></script>
+<script src="js/obras/store.js?v=2026-12-22.10"></script>
+<script src="js/obras/tracado.js?v=2026-12-22.10"></script>
+<script src="js/obras/painel.js?v=2026-12-22.10"></script>
+<script src="js/linha_tempo.js?v=2026-12-22.10"></script>
+<script src="js/camadas_edicao.js?v=2026-12-22.10"></script>
+<script src="js/impressao.js?v=2026-12-22.10"></script>
+<script src="js/paineis.js?v=2026-12-22.10"></script>
 
 </body>
 </html>

@@ -463,6 +463,39 @@ map.addControl(new LogoMapaControl());
   var bufferLayer = null;
   var bufferFiltroAtivo = false;
   var ferroviasData = null;
+  // Ferrovias pela engrenagem (22/12/2026): nome da ferrovia (campo nome) -> false = desmarcada; sem a chave = marcada.
+  var ferroviasSel = {};
+  function ferroviasDaBase() {
+    var por = {};
+    ((ferroviasData && ferroviasData.features) || []).forEach(function(f) {
+      var n = valorSeguro(f, 'nome') || 'Sem nome';
+      if (!por[n]) por[n] = { nome: n, km: 0, emObra: 0, total: 0 };
+      por[n].km += Number(valorSeguro(f, 'extensao')) || 0;
+      por[n].total++;
+      if (/obra/i.test(valorSeguro(f, 'tip_situac') || '')) por[n].emObra++;
+    });
+    return Object.keys(por).map(function(k) { return por[k]; }).sort(function(a, b) { return b.km - a.km; });
+  }
+  function ferroviaMarcada(nome) { return ferroviasSel[nome || 'Sem nome'] !== false; }
+  function resumoFerrovias() {
+    var todas = ferroviasDaBase();
+    if (!todas.length) return 'todas as ferrovias';
+    var marcadas = todas.filter(function(f) { return ferroviaMarcada(f.nome); });
+    if (marcadas.length === todas.length) return 'todas as ferrovias';
+    if (!marcadas.length) return 'nenhuma ferrovia marcada';
+    if (marcadas.length <= 2) return marcadas.map(function(f) { var m = /- (\S+)$/.exec(f.nome); return m ? m[1] : f.nome; }).join(' · ');
+    return marcadas.length + ' de ' + todas.length + ' ferrovias';
+  }
+  function montarListaFerrovias() {
+    var lista = document.getElementById('listaFerrovias');
+    if (!lista) return;
+    lista.innerHTML = '<div class="cl-acoes"><button type="button" data-acao="todos">Marcar todas</button><button type="button" data-acao="nenhum">Desmarcar todas</button></div>' +
+      ferroviasDaBase().map(function(f) {
+        var rot = f.nome + (f.emObra && f.emObra === f.total ? ' (em obra)' : '');
+        return caixaConfig(f.nome, rot, ferroviaMarcada(f.nome), { qtd: formatarNumeroPopup(f.km, 0) + ' km' });
+      }).join('') +
+      '<div class="cl-nota">Extensão em Goiás.</div>';
+  }
   var ferroviasLayer = null;
   var ferroviasFiltroAtivo = false;
   // Polo Goiânia (13/11/2026): trechos estaduais delegados à União para concessão pela ANTT (Convênio de Delegação nº 08/2023),
@@ -3003,6 +3036,8 @@ map.addControl(new LogoMapaControl());
     if (btnFerrovias) {
       btnFerrovias.classList.toggle('ativo-filtro', ferroviasFiltroAtivo);
       btnFerrovias.setAttribute('aria-pressed', String(ferroviasFiltroAtivo));
+      var resumoFer = document.getElementById('resumoFerrovias');
+      if (resumoFer) resumoFer.textContent = resumoFerrovias();
     }
     var btnConcessoes = document.getElementById('toggleConcessoes');
     if (btnConcessoes) {
@@ -4231,7 +4266,7 @@ map.addControl(new LogoMapaControl());
     var dadosFiltrados = {
       type: 'FeatureCollection',
       features: (ferroviasData.features || []).filter(function(feature) {
-        return (!selecionada || valorSeguro(feature, 'nome') === selecionada) && tcPassa('ferrovias', feature);
+        return (!selecionada || valorSeguro(feature, 'nome') === selecionada) && ferroviaMarcada(valorSeguro(feature, 'nome')) && tcPassa('ferrovias', feature);
       })
     };
     var linhaContinua = L.geoJSON(dadosFiltrados, {
@@ -9597,6 +9632,9 @@ map.addControl(new LogoMapaControl());
     areasUrbanasFiltroAtivo = false;
     areaInfluenciaFiltroAtivo = false;
     ferroviasFiltroAtivo = false;
+    ferroviasSel = {};
+    var listaFerReset = document.getElementById('listaFerrovias');
+    if (listaFerReset && !listaFerReset.hidden) montarListaFerrovias();
     poloGoianiaFiltroAtivo = false;
     desenharPoloGoiania();
     concessoesFiltroAtivo = false;
@@ -10243,6 +10281,28 @@ map.addControl(new LogoMapaControl());
     });
   }
   ligarEngrenagem('configPedagios', 'listaPedagios', montarListaPedagios);
+
+  var listaFerroviasEl = document.getElementById('listaFerrovias');
+  if (listaFerroviasEl) {
+    listaFerroviasEl.addEventListener('change', function(e) {
+      var chave = e.target && e.target.dataset && e.target.dataset.chave;
+      if (!chave) return;
+      ferroviasSel[chave] = e.target.checked;
+      if (e.target.checked) ferroviasFiltroAtivo = true;
+      atualizarBotoesBase();
+      desenharFerrovias();
+    });
+    listaFerroviasEl.addEventListener('click', function(e) {
+      var acao = e.target && e.target.dataset && e.target.dataset.acao;
+      if (!acao) return;
+      ferroviasDaBase().forEach(function(f) { ferroviasSel[f.nome] = acao === 'todos'; });
+      if (acao === 'todos') ferroviasFiltroAtivo = true;
+      montarListaFerrovias();
+      atualizarBotoesBase();
+      desenharFerrovias();
+    });
+  }
+  ligarEngrenagem('configFerrovias', 'listaFerrovias', montarListaFerrovias);
 
   var selectPedagioTipo = document.getElementById('pedagioTipoSelect');
   if (selectPedagioTipo) {
