@@ -473,23 +473,38 @@ map.addControl(new LogoMapaControl());
   // ampliam; desenho da sre_base, extensões do estudo (SIPLAWEB/DADOS/polo_goiania/gerar_concessoes.sql). Uma feição por
   // peça; cor e legenda por eixo (Tabela 23 do estudo). Camada separada do Polo Goiânia; arquivo lido só ao ligar.
   var concessoesData = null, concessoesLayer = null, concessoesFiltroAtivo = false, concessoesCarga = null;
-  // Botão único Polo Goiânia/Concessões (18/11/2026), 4 estados em ciclo: 'polo' (só o Polo Goiânia, camada do convênio),
-  // 'todas' (os 3 lotes), 'ampliacao' (os 3 lotes menos os trechos do Polo original) e 'desligado'.
-  // Com 'ampliacao', concessoesFiltroAtivo fica ligado e concessoesSoAmpliacao separa as peças da ampliação.
+  // Botão grande Polo Goiânia/Concessões com engrenagem (22/12/2026; antes, 18/11, um ciclo de 4 estados): o botão liga e
+  // desliga; a lista da engrenagem escolhe os itens: Polo Goiânia (camada do convênio), Lotes 1 a 3 das Concessões e
+  // "só ampliação" (as Concessões sem os trechos do Polo original, concessoesSoAmpliacao). Polo e lotes podem ir juntos.
+  var concessoesLigado = false;
   var concessoesSoAmpliacao = false;
-  var CICLO_CONCESSOES = ['desligado', 'polo', 'todas', 'ampliacao'];
+  var LOTES_CONCESSOES = [['Lote 1', 'Sistema Sudeste Integrado'], ['Lote 2', 'Sistema Oeste Agroindustrial'], ['Lote 3', 'Sistema Centro-Norte Estruturante']];
+  var concessoesItens = { polo: true, 'Lote 1': false, 'Lote 2': false, 'Lote 3': false };
   // Estrada Parque (03/12/2026): Estrada Parque Nascentes do Araguaia, GO-341 km 82–105 em Mineiros (Projeto de Lei
   // nº 209/2026, ALEGO). Desenho enviado pelo usuário (04/12): 341EGO0010 km 3,08–29,44 da sre_base (SIPLAWEB/DADOS/estrada_parque/gerar_estrada_parque_trecho.py).
   // Arquivo lido só ao ligar; ao ligar, o mapa enquadra o trecho.
   var estradaParqueData = null, estradaParqueLayer = null, estradaParqueFiltroAtivo = false, estradaParqueCarga = null;
   var COR_ESTRADA_PARQUE = '#4ade80';
-  function modoConcessoes() {
-    return poloGoianiaFiltroAtivo ? 'polo' : !concessoesFiltroAtivo ? 'desligado' : concessoesSoAmpliacao ? 'ampliacao' : 'todas';
+  function aplicarItensConcessoes() {
+    poloGoianiaFiltroAtivo = concessoesLigado && !!concessoesItens.polo;
+    concessoesFiltroAtivo = concessoesLigado && LOTES_CONCESSOES.some(function(l) { return concessoesItens[l[0]]; });
   }
+  // Usado pela tabela de atributos ("Filtrar o mapa"): 'polo', 'todas' (os 3 lotes), 'ampliacao' ou 'desligado'.
   function definirModoConcessoes(modo) {
-    poloGoianiaFiltroAtivo = modo === 'polo';
-    concessoesFiltroAtivo = modo === 'todas' || modo === 'ampliacao';
-    concessoesSoAmpliacao = modo === 'ampliacao';
+    concessoesLigado = modo !== 'desligado';
+    if (concessoesLigado) {
+      concessoesItens.polo = modo === 'polo';
+      LOTES_CONCESSOES.forEach(function(l) { concessoesItens[l[0]] = modo !== 'polo'; });
+      concessoesSoAmpliacao = modo === 'ampliacao';
+    }
+    aplicarItensConcessoes();
+    if (typeof montarListaConcessoes === 'function') montarListaConcessoes();
+  }
+  function resumoItensConcessoes() {
+    var partes = [], lotes = LOTES_CONCESSOES.filter(function(l) { return concessoesItens[l[0]]; }).map(function(l) { return l[0].replace('Lote ', ''); });
+    if (concessoesItens.polo) partes.push('Polo Goiânia');
+    if (lotes.length) partes.push((lotes.length === 1 ? 'Lote ' : 'Lotes ') + lotes.join(', ') + (concessoesSoAmpliacao ? ' (só ampliação)' : ''));
+    return partes.length ? partes.join(' · ') : 'nenhum item marcado';
   }
   function ehTrechoDoPolo(f) { return /^Polo Goi/.test(valorSeguro(f, 'origem')); }
   // Peças das Concessões que valem no estado atual (todas, ou só as que não são do Polo Goiânia original).
@@ -533,6 +548,41 @@ map.addControl(new LogoMapaControl());
   var pedagiosFiltroAtivo = false;
   var pedagioTipoFiltro = '';
   var pedagioContratoFiltro = '';
+  // Rotas dos pedágios (22/12/2026): campo ROTA de data/pedagios.geojson = nome oficial da ANTT (Rota do Pequi, Rota Verde...)
+  // ou, sem nome oficial, a concessionária. Cada rota com a sua cor no ícone; a engrenagem do botão escolhe as rotas.
+  var ROTAS_PEDAGIO = [
+    ['Rota do Pequi', '#ca8a04'], ['Rota Verde', '#16a34a'], ['Rota Agro', '#0891b2'], ['Rota Sertaneja', '#b45309'],
+    ['Ecovias do Araguaia', '#2563eb'], ['Ecovias do Cerrado', '#c026d3'], ['Ecovias Minas Goiás', '#db2777'],
+    ['Consórcio Caminho do Sol', '#ea580c'], ['Via 040 (desativada)', '#6b7280']
+  ];
+  var pedagioRotasSel = {};   // rota: false = desmarcada (sem a chave = marcada)
+  var svgPedagioTexto = null, iconesPedagioCor = {};
+  function corRotaPedagio(rota) {
+    for (var i = 0; i < ROTAS_PEDAGIO.length; i++) if (ROTAS_PEDAGIO[i][0] === rota) return ROTAS_PEDAGIO[i][1];
+    return '#9d55ff';
+  }
+  // Ícone da praça na cor da rota: o SVG roxo com o fundo (#9d55ff) trocado; antes de o SVG chegar, o roxo original.
+  function urlIconePedagio(cor) {
+    if (!svgPedagioTexto || !cor) return CONFIG_PEDAGIO.icone;
+    if (!iconesPedagioCor[cor]) iconesPedagioCor[cor] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgPedagioTexto.replace(/#9d55ff/gi, cor));
+    return iconesPedagioCor[cor];
+  }
+  function rotaMarcadaPedagio(rota) { return pedagioRotasSel[rota] !== false; }
+  function resumoRotasPedagio() {
+    var marcadas = ROTAS_PEDAGIO.filter(function(r) { return rotaMarcadaPedagio(r[0]); });
+    if (marcadas.length === ROTAS_PEDAGIO.length) return 'todas as rotas';
+    if (!marcadas.length) return 'nenhuma rota marcada';
+    if (marcadas.length <= 2) return marcadas.map(function(r) { return r[0]; }).join(' · ');
+    return marcadas.length + ' de ' + ROTAS_PEDAGIO.length + ' rotas';
+  }
+  function montarListaPedagios() {
+    var lista = document.getElementById('listaPedagios');
+    if (!lista) return;
+    var qtd = {};
+    ((pedagiosData && pedagiosData.features) || []).forEach(function(f) { var r = valorSeguro(f, 'ROTA'); qtd[r] = (qtd[r] || 0) + 1; });
+    lista.innerHTML = '<div class="cl-acoes"><button type="button" data-acao="todos">Marcar todas</button><button type="button" data-acao="nenhum">Desmarcar todas</button></div>' +
+      ROTAS_PEDAGIO.map(function(r) { return caixaConfig(r[0], r[0], rotaMarcadaPedagio(r[0]), { cor: urlIconePedagio(r[1]), qtd: qtd[r[0]] || 0 }); }).join('');
+  }
   var oaeLayer = null;
   var snvLayer = null;
   var obrasLabelLayer = null;
@@ -2928,6 +2978,9 @@ map.addControl(new LogoMapaControl());
     var btnPedagios = document.getElementById('togglePedagios');
     if (btnPedagios) {
       btnPedagios.classList.toggle('ativo-filtro', pedagiosFiltroAtivo);
+      btnPedagios.setAttribute('aria-pressed', String(pedagiosFiltroAtivo));
+      var resumoPed = document.getElementById('resumoPedagios');
+      if (resumoPed) resumoPed.textContent = resumoRotasPedagio();
     }
     var btnMunicipios = document.getElementById('toggleMunicipiosBase');
     if (btnMunicipios) {
@@ -2951,11 +3004,10 @@ map.addControl(new LogoMapaControl());
     }
     var btnConcessoes = document.getElementById('toggleConcessoes');
     if (btnConcessoes) {
-      var modoConc = modoConcessoes();
-      btnConcessoes.dataset.modo = modoConc;
-      btnConcessoes.classList.toggle('ativo-filtro', modoConc !== 'desligado');
-      btnConcessoes.setAttribute('aria-pressed', String(modoConc !== 'desligado'));
-      btnConcessoes.querySelectorAll('.ciclo-opcao').forEach(function(op) { op.classList.toggle('ciclo-ativa', op.dataset.modo === modoConc); });
+      btnConcessoes.classList.toggle('ativo-filtro', concessoesLigado);
+      btnConcessoes.setAttribute('aria-pressed', String(concessoesLigado));
+      var resumoConc = document.getElementById('resumoConcessoes');
+      if (resumoConc) resumoConc.textContent = resumoItensConcessoes();
     }
     var btnEstradaParque = document.getElementById('toggleEstradaParque');
     if (btnEstradaParque) {
@@ -4354,10 +4406,11 @@ map.addControl(new LogoMapaControl());
     if (!concessoesFiltroAtivo) return;
     if (!concessoesData) { carregarConcessoes().then(function(d) { if (d && concessoesFiltroAtivo) desenharConcessoes(); }); return; }
     var soAmpliacao = concessoesSoAmpliacao;
-    var feicoes = feicoesConcessoesDoModo(concessoesData, soAmpliacao);
+    var feicoes = feicoesConcessoesDoModo(concessoesData, soAmpliacao).filter(function(f) { return concessoesItens[valorSeguro(f, 'lote')] !== false; });
     var chaveTabela = soAmpliacao ? 'concessoes_ampliacao' : 'concessoes';
     var leg = document.getElementById('legendaConcessoes');
-    var modoLegenda = soAmpliacao ? 'ampliacao' : 'todas';
+    var todosLotes = LOTES_CONCESSOES.every(function(l) { return concessoesItens[l[0]]; });
+    var modoLegenda = (soAmpliacao ? 'ampliacao' : 'todas') + '|' + LOTES_CONCESSOES.map(function(l) { return concessoesItens[l[0]] ? 1 : 0; }).join('');
     if (leg && leg.dataset.modo !== modoLegenda) {
       leg.dataset.modo = modoLegenda;
       var tituloLeg = document.getElementById('tituloLegendaConcessoes');
@@ -4388,7 +4441,7 @@ map.addControl(new LogoMapaControl());
       var kmPolo = todas.filter(ehTrechoDoPolo).reduce(function(s, f) { return s + (Number(valorSeguro(f, 'ext_estudo')) || 0); }, 0);
       var kmTodas = todas.reduce(function(s, f) { return s + (Number(valorSeguro(f, 'ext_estudo')) || 0); }, 0);
       leg.innerHTML = html + '<div class="legenda-nota-polo"><b>Total ' + formatarNumeroPopup(total, 3) + ' km</b> (extensões do estudo)' +
-        (soAmpliacao
+        (!todosLotes ? (soAmpliacao ? ', sem os trechos do Polo Goiânia original' : '') + '. Relatório Técnico 2026 (GOINFRA/DPL).' : soAmpliacao
           ? ' = ' + formatarNumeroPopup(kmTodas, 3) + ' km das Concessões menos ' + formatarNumeroPopup(kmPolo, 3) + ' km do Polo Goiânia original (GO-020, GO-060, GO-070 e GO-080, Convênio nº 08/2023). Relatório Técnico 2026 (GOINFRA/DPL).'
           : ': ' + formatarNumeroPopup(kmPolo, 3) + ' km do Polo Goiânia original (GO-020, GO-060, GO-070 e GO-080, Convênio nº 08/2023) + ' +
             formatarNumeroPopup(kmTodas - kmPolo, 3) + ' km de ampliação. Relatório Técnico 2026 (GOINFRA/DPL); o popup diz se o trecho é do Polo ou ampliação.') + '</div>';
@@ -4785,11 +4838,11 @@ map.addControl(new LogoMapaControl());
     return html + tcBotao(aeroDoDespacho(feature) ? 'aero_goinfra' : 'aero', feature);
   }
 
-  function criarIconePedagio() {
+  function criarIconePedagio(cor) {
     var tamanho = CONFIG_PEDAGIO.tamanho;
     return L.divIcon({
       className: 'pedagio-icon',
-      html: '<img class="pedagio-simbolo" src="' + CONFIG_PEDAGIO.icone + '" alt="" aria-hidden="true" style="width:' + tamanho + 'px;height:' + tamanho + 'px;" />',
+      html: '<img class="pedagio-simbolo" src="' + urlIconePedagio(cor) + '" alt="""" aria-hidden="true" style="width:' + tamanho + 'px;height:' + tamanho + 'px;" />',
       iconSize: [tamanho, tamanho],
       iconAnchor: [tamanho / 2, tamanho / 2],
       popupAnchor: [0, -tamanho / 2]
@@ -4799,6 +4852,7 @@ map.addControl(new LogoMapaControl());
   function construirPopupPedagio(feature) {
     var p = feature.properties || {};
     var linhas = [
+      ['Rota', p.ROTA],
       ['Operador', p.OPERADOR],
       ['Rodovia', p.RODOVIA],
       ['Km', p.KM],
@@ -4820,6 +4874,7 @@ map.addControl(new LogoMapaControl());
     var p = feature.properties || {};
     if (pedagioTipoFiltro && p.TIPO !== pedagioTipoFiltro) return false;
     if (pedagioContratoFiltro && p.CONTRATO !== pedagioContratoFiltro) return false;
+    if (!rotaMarcadaPedagio(p.ROTA)) return false;
     return true;
   }
 
@@ -4829,7 +4884,17 @@ map.addControl(new LogoMapaControl());
       pedagiosLayer = null;
     }
 
-    if (!pedagiosFiltroAtivo || !pedagiosData || !pedagiosData.features) return;
+    if (!pedagiosFiltroAtivo || !pedagiosData || !pedagiosData.features) { renderizarLegendaPedagios(); return; }
+    if (svgPedagioTexto === null) {
+      svgPedagioTexto = '';
+      fetch(CONFIG_PEDAGIO.icone).then(function(r) { return r.ok ? r.text() : ''; }).then(function(t) {
+        svgPedagioTexto = t || '';
+        if (!t) return;
+        desenharPedagios();
+        var lista = document.getElementById('listaPedagios');
+        if (lista && !lista.hidden) montarListaPedagios();
+      }).catch(function() {});
+    }
 
     pedagiosLayer = L.layerGroup();
 
@@ -4841,10 +4906,11 @@ map.addControl(new LogoMapaControl());
 
       var marker = L.marker([coords[1], coords[0]], {
         pane: 'pedagiosPane',
-        icon: criarIconePedagio(),
+        icon: criarIconePedagio(corRotaPedagio(valorSeguro(feature, 'ROTA'))),
         title: valorSeguro(feature, 'NOME') || ''
       });
 
+      marker.rotaPedagio = valorSeguro(feature, 'ROTA');
       vincularPopupNoPonto(marker, construirPopupPedagio(feature));
       pedagiosLayer.addLayer(marker);
     });
@@ -4864,13 +4930,17 @@ map.addControl(new LogoMapaControl());
       return;
     }
 
-    var div = document.createElement('div');
-    div.className = 'legenda-item';
-    div.innerHTML =
-      '<span class="legenda-aero-simbolo"><img class="aero-simbolo" src="' +
-      CONFIG_PEDAGIO.icone +
-      '" alt="" aria-hidden="true" /></span><div class="legenda-texto">Praça de pedágio</div>';
-    alvo.appendChild(div);
+    // Um item por rota que está no mapa, na ordem da lista, com a quantidade de praças.
+    var qtd = {};
+    pedagiosLayer.eachLayer(function(m) { if (m.rotaPedagio) qtd[m.rotaPedagio] = (qtd[m.rotaPedagio] || 0) + 1; });
+    ROTAS_PEDAGIO.concat([['', '#9d55ff']]).forEach(function(r) {
+      if (!qtd[r[0]]) return;
+      var div = document.createElement('div');
+      div.className = 'legenda-item';
+      div.innerHTML = '<span class="legenda-aero-simbolo"><img class="aero-simbolo" src="' + urlIconePedagio(r[1]) +
+        '" alt="" aria-hidden="true" /></span><div class="legenda-texto">' + escapeHtml(r[0] || 'Sem rota') + ' (' + qtd[r[0]] + ')</div>';
+      alvo.appendChild(div);
+    });
 
     bloco.style.display = '';
   }
@@ -9352,7 +9422,7 @@ map.addControl(new LogoMapaControl());
     ferroviasFiltroAtivo = false;
     poloGoianiaFiltroAtivo = false;
     concessoesFiltroAtivo = false;
-    concessoesSoAmpliacao = false;
+    concessoesLigado = false;
     estradaParqueFiltroAtivo = false;
     extraBaseFiltroAtivo = false;
     hidrografiaFiltroAtivo = false;
@@ -9490,7 +9560,7 @@ map.addControl(new LogoMapaControl());
     poloGoianiaFiltroAtivo = false;
     desenharPoloGoiania();
     concessoesFiltroAtivo = false;
-    concessoesSoAmpliacao = false;
+    concessoesLigado = false;
     desenharConcessoes();
     estradaParqueFiltroAtivo = false;
     desenharEstradaParque();
@@ -9516,6 +9586,8 @@ map.addControl(new LogoMapaControl());
     if (btnPedagiosOn) btnPedagiosOn.classList.remove('ativo-filtro');
     pedagioTipoFiltro = '';
     pedagioContratoFiltro = '';
+    pedagioRotasSel = {};
+    montarListaPedagios();
     var selectPedagioTipoOn = document.getElementById('pedagioTipoSelect');
     if (selectPedagioTipoOn) selectPedagioTipoOn.value = '';
     var selectPedagioContratoOn = document.getElementById('pedagioContratoSelect');
@@ -10103,6 +10175,27 @@ map.addControl(new LogoMapaControl());
       desenharPedagios();
     });
   }
+  var listaPedagiosEl = document.getElementById('listaPedagios');
+  if (listaPedagiosEl) {
+    listaPedagiosEl.addEventListener('change', function(e) {
+      var chave = e.target && e.target.dataset && e.target.dataset.chave;
+      if (!chave) return;
+      pedagioRotasSel[chave] = e.target.checked;
+      if (e.target.checked) pedagiosFiltroAtivo = true;
+      atualizarBotoesBase();
+      desenharPedagios();
+    });
+    listaPedagiosEl.addEventListener('click', function(e) {
+      var acao = e.target && e.target.dataset && e.target.dataset.acao;
+      if (!acao) return;
+      ROTAS_PEDAGIO.forEach(function(r) { pedagioRotasSel[r[0]] = acao === 'todos'; });
+      if (acao === 'todos') pedagiosFiltroAtivo = true;
+      montarListaPedagios();
+      atualizarBotoesBase();
+      desenharPedagios();
+    });
+  }
+  ligarEngrenagem('configPedagios', 'listaPedagios', montarListaPedagios);
 
   var selectPedagioTipo = document.getElementById('pedagioTipoSelect');
   if (selectPedagioTipo) {
@@ -10168,23 +10261,75 @@ map.addControl(new LogoMapaControl());
     });
   }
 
-  // Botão único Polo Goiânia/Concessões: desligado › Polo Goiânia › Concessões › Concessões − Polo › desligado.
-  // Tabela de atributos aberta numa dessas camadas acompanha o estado (fecha quando desliga).
+  // Botão grande Polo Goiânia/Concessões: liga/desliga com os itens marcados na engrenagem. Tabela de atributos aberta
+  // numa dessas camadas acompanha (troca para a camada que continua ligada ou fecha).
+  function redesenharConcessoesDoBotao() {
+    aplicarItensConcessoes();
+    atualizarBotoesBase();
+    desenharPoloGoiania();
+    desenharConcessoes();
+    var tab = window.TabelaCamadas && TabelaCamadas.atual && TabelaCamadas.atual();
+    if (tab !== 'polo_goiania' && tab !== 'concessoes' && tab !== 'concessoes_ampliacao') return;
+    var chaveConc = concessoesSoAmpliacao ? 'concessoes_ampliacao' : 'concessoes';
+    var nova = tab === 'polo_goiania' ? (poloGoianiaFiltroAtivo ? tab : concessoesFiltroAtivo ? chaveConc : '')
+      : (concessoesFiltroAtivo ? chaveConc : poloGoianiaFiltroAtivo ? 'polo_goiania' : '');
+    if (nova === tab) return;
+    if (nova) TabelaCamadas.abrir(nova); else TabelaCamadas.fechar();
+  }
   var btnToggleConcessoes = document.getElementById('toggleConcessoes');
   if (btnToggleConcessoes) {
     btnToggleConcessoes.addEventListener('click', function() {
-      var proximo = CICLO_CONCESSOES[(CICLO_CONCESSOES.indexOf(modoConcessoes()) + 1) % CICLO_CONCESSOES.length];
-      definirModoConcessoes(proximo);
-      atualizarBotoesBase();
-      desenharPoloGoiania();
-      desenharConcessoes();
-      var tab = window.TabelaCamadas && TabelaCamadas.atual && TabelaCamadas.atual();
-      if (tab === 'polo_goiania' || tab === 'concessoes' || tab === 'concessoes_ampliacao') {
-        var nova = { polo: 'polo_goiania', todas: 'concessoes', ampliacao: 'concessoes_ampliacao' }[proximo];
-        if (nova) TabelaCamadas.abrir(nova); else TabelaCamadas.fechar();
-      }
+      concessoesLigado = !concessoesLigado;
+      redesenharConcessoesDoBotao();
     });
   }
+  // Lista da engrenagem: caixas de marcar; marcar um item liga a camada.
+  function caixaConfig(chave, rotulo, marcado, extra) {
+    return '<label><input type="checkbox" data-chave="' + escapeHtml(chave) + '"' + (marcado ? ' checked' : '') + '>' +
+      (extra && extra.cor ? '<img class="cl-cor" style="border:0" src="' + extra.cor + '" alt="">' : '') +
+      '<span>' + escapeHtml(rotulo) + '</span>' + (extra && extra.qtd != null ? '<span class="cl-qtd">' + extra.qtd + '</span>' : '') + '</label>';
+  }
+  function ligarEngrenagem(idBotao, idLista, montar) {
+    var botao = document.getElementById(idBotao), lista = document.getElementById(idLista);
+    if (!botao || !lista) return;
+    botao.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var abrir = lista.hidden;
+      if (abrir) montar();
+      lista.hidden = !abrir;
+      botao.setAttribute('aria-expanded', String(abrir));
+    });
+  }
+  function montarListaConcessoes() {
+    var lista = document.getElementById('listaConcessoes');
+    if (!lista) return;
+    lista.innerHTML = '<div class="cl-acoes"><button type="button" data-acao="todos">Marcar todos</button><button type="button" data-acao="nenhum">Desmarcar todos</button></div>' +
+      '<div class="cl-grupo">Polo Goiânia (ANTT)</div>' + caixaConfig('polo', 'Polo Goiânia · Convênio nº 08/2023', concessoesItens.polo) +
+      '<div class="cl-grupo">Concessões (Relatório Técnico 2026)</div>' +
+      LOTES_CONCESSOES.map(function(l) { return caixaConfig(l[0], l[0] + ' · ' + l[1], concessoesItens[l[0]]); }).join('') +
+      caixaConfig('ampliacao', 'Só ampliação (sem os trechos do Polo original)', concessoesSoAmpliacao);
+  }
+  var listaConcessoesEl = document.getElementById('listaConcessoes');
+  if (listaConcessoesEl) {
+    listaConcessoesEl.addEventListener('change', function(e) {
+      var chave = e.target && e.target.dataset && e.target.dataset.chave;
+      if (!chave) return;
+      if (chave === 'ampliacao') concessoesSoAmpliacao = e.target.checked;
+      else concessoesItens[chave] = e.target.checked;
+      if (e.target.checked) concessoesLigado = true;
+      redesenharConcessoesDoBotao();
+    });
+    listaConcessoesEl.addEventListener('click', function(e) {
+      var acao = e.target && e.target.dataset && e.target.dataset.acao;
+      if (!acao) return;
+      concessoesItens.polo = acao === 'todos';
+      LOTES_CONCESSOES.forEach(function(l) { concessoesItens[l[0]] = acao === 'todos'; });
+      if (acao === 'todos') concessoesLigado = true;
+      montarListaConcessoes();
+      redesenharConcessoesDoBotao();
+    });
+  }
+  ligarEngrenagem('configConcessoes', 'listaConcessoes', montarListaConcessoes);
 
   var btnToggleExtraBase = document.getElementById('toggleExtraBase');
   if (btnToggleExtraBase) {
@@ -10786,8 +10931,8 @@ map.addControl(new LogoMapaControl());
         municipio: 'Município', segmentos: 'Segmentos SRE', ato: 'Instrumento', autoria: 'Autoria', situacao: 'Situação', diretrizes: 'Diretrizes', contexto: 'Contexto' },
       ['nome', 'rodovia', 'km_ini', 'km_fim', 'ext_lei', 'municipio', 'ato', 'situacao']);
     reg('pedagios', 'Pedágios', function() { return pedagiosData; }, function() { pedagiosFiltroAtivo = true; },
-      { NOME: 'Nome', OPERADOR: 'Operador', RODOVIA: 'Rodovia', KM: 'Km', MUNICIPIO: 'Município', JURISDICAO: 'Jurisdição', TIPO: 'Tipo', CONTRATO: 'Contrato', OBS: 'Observação' },
-      ['NOME', 'OPERADOR', 'RODOVIA', 'KM', 'MUNICIPIO', 'JURISDICAO', 'TIPO', 'CONTRATO', 'OBS']);
+      { NOME: 'Nome', ROTA: 'Rota', OPERADOR: 'Operador', RODOVIA: 'Rodovia', KM: 'Km', MUNICIPIO: 'Município', JURISDICAO: 'Jurisdição', TIPO: 'Tipo', CONTRATO: 'Contrato', OBS: 'Observação' },
+      ['NOME', 'ROTA', 'OPERADOR', 'RODOVIA', 'KM', 'MUNICIPIO', 'JURISDICAO', 'TIPO', 'CONTRATO', 'OBS']);
     reg('areas_ambientais', 'Áreas ambientais', function() { return areasAmbientaisData; }, function() { areasAmbientaisFiltroAtivo = true; },
       { NOME: 'Nome', UNIDADE: 'Unidade', CATEGORIA: 'Categoria', GRUPO: 'Grupo', JURIS: 'Jurisdição', UF: 'UF', MUN: 'Municípios', GESTOR: 'Gestor', ANO_CRIA: 'Criação',
         CRIA_ATO: 'Ato de criação', REGISTRO: 'Registro', PARQUE: 'Parque', AREA_HA: 'Área (ha)', AREA_KM2: 'Área (km²)' }, ['NOME', 'CATEGORIA', 'GRUPO', 'JURIS', 'MUN']);
