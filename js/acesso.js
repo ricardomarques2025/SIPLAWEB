@@ -353,13 +353,22 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-22.13';
+  var VERSAO_SITE = '2026-12-22.14';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.43', '22/12/2026', [
+      'Pedágios: cada rota aparece como uma faixa colorida e semitransparente por baixo das rodovias, ligando as praças de ponta a ponta, e as rotas se encontram: Ecovias do Cerrado até Jataí, Rota Agro até Rio Verde, Rota Verde até Itumbiara, Rota Sertaneja até a divisa com Minas, Rota do Pequi de Alexânia por Anápolis e Goiânia até a Sertaneja, Ecovias Minas Goiás de Cristalina a Catalão e Ecovias do Araguaia pela BR-153, BR-080 e BR-414. A faixa vem ligada; o link "Ocultar faixa nas rodovias", na engrenagem do botão Pedágios, desliga.',
+      'Ferrovias viraram botão grande com engrenagem: escolha quais ferrovias aparecem (Rumo Malha Central, Ferrovia Centro-Atlântica, FICO em obra e Rumo Malha Norte), com a extensão de cada uma em Goiás.',
+      'Caderno de obras: título INDICADOR (verde, letra branca) na primeira coluna dos quadros de resumo; capa com a Diretoria de Planejamento (DPL) junto dos logos; separatrizes, página de abertura e índice sem a borda branca, com a arte até a beira da folha.'
+    ], [
+      'As rotas dos pedágios aparecem como faixas coloridas nas rodovias, de uma praça a outra.',
+      'Agora dá para escolher quais ferrovias aparecem no mapa.',
+      'No caderno de obras, a capa mostra a DPL e as páginas de abertura de capítulo ficam sem borda branca.'
+    ]],
     ['3.42', '22/12/2026', [
       'Polo Goiânia e Pedágios viraram botões grandes em Camadas de referência, com uma engrenagem que abre a lista de itens: marcar ou desmarcar um item muda o mapa e a legenda na hora (marcar um item também liga a camada).',
       'Polo Goiânia: a engrenagem escolhe os trechos do convênio (GO-020, GO-060, GO-070, GO-080 Trecho 1 e Trecho 2), todos marcados de início; a legenda mostra só os marcados e o total em km. A camada Concessões saiu do mapa.',
