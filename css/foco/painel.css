@@ -1,0 +1,259 @@
+/* ATLAS_PAINEL — arranjo de painéis no modelo do SIPLAWEB (18/11/2026). Vem depois do style.css (o mesmo do site atual).
+   Só vale com html.modo-painel; no modo apresentação o painel.js devolve os blocos e a folha A3 usa o style.css original. */
+:root {
+  --p-fundo: #f2f4f3; --p-sup: #fff; --p-borda: #e0e6e2; --p-tit: #1d2b24; --p-verde: #00923f; --p-topo: #00923f;
+  --p-btn: #e9f6ee; --p-btn-borda: #bfe2cc; --p-btn-txt: #13703a; --p-sombra: 0 1px 3px rgba(16, 40, 28, .06);
+}
+:root[data-tema=escuro] {
+  --p-fundo: #121416; --p-sup: #1c1f21; --p-borda: #363a3d; --p-tit: #e4e4df; --p-topo: #0a6b34;
+  --p-btn: #1f2d27; --p-btn-borda: #2f4a3c; --p-btn-txt: #6cc59a; --p-sombra: none;
+}
+html:not(.modo-painel) .topo-painel, html:not(.modo-painel) .painel-app { display: none !important; }
+html.modo-painel #folha { display: none; }
+
+html.modo-painel, html.modo-painel body { height: 100%; background: var(--p-fundo); }
+html.modo-painel body { display: flex; flex-direction: column; overflow: hidden;
+  font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+
+/* barra do topo (verde, como a do mapa do SIPLAWEB) */
+.topo-painel { flex: none; display: flex; align-items: center; gap: 18px; height: 60px; padding: 0 20px;
+  background: var(--p-topo); color: #fff; }
+.tp-marca { display: flex; align-items: baseline; gap: 10px; color: #fff; text-decoration: none; white-space: nowrap; }
+.tp-marca b { font-size: 19px; font-weight: 800; letter-spacing: .02em; }
+.tp-marca span { font-size: 19px; font-weight: 600; color: #c8efd6; }
+.tp-mes { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #dff5e7;
+  border-left: 1px solid rgba(255,255,255,.35); padding-left: 16px; white-space: nowrap; }
+.tp-espaco { flex: 1; }
+.tp-sis { font-size: 12.5px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
+.tp-btns { display: flex; gap: 8px; align-items: center; }
+.tp-btns .tp-btn, html.modo-painel .tp-btns .tema-btn {
+  display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 34px; margin: 0;
+  padding: 0 11px; border: 1.5px solid rgba(255,255,255,.85); border-radius: 8px; background: transparent; color: #fff;
+  font: 600 12.5px "Segoe UI", Inter, system-ui, Arial, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.tp-btns .tp-btn { font-size: 18px; padding: 0; }
+.tp-btns .tp-btn:hover, html.modo-painel .tp-btns .tema-btn:hover { background: rgba(255,255,255,.16); }
+/* três colunas: painel esquerdo · mapa · painel direito */
+.painel-app { flex: 1 1 auto; min-height: 0; display: grid; padding: 12px 0 12px 12px;
+  grid-template-columns: 290px 14px minmax(0, 1fr) 14px minmax(560px, 44vw); transition: grid-template-columns .25s; }
+html.esq-fechado .painel-app { grid-template-columns: 0 14px minmax(0, 1fr) 14px minmax(560px, 44vw); }
+html.dir-fechado .painel-app { grid-template-columns: 290px 14px minmax(0, 1fr) 14px 0; }
+html.esq-fechado.dir-fechado .painel-app { grid-template-columns: 0 14px minmax(0, 1fr) 14px 0; }
+html.esq-fechado .lado-esq, html.dir-fechado .lado-dir { visibility: hidden; border: 0; }
+.lado { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--p-sup); border: 1px solid var(--p-borda); border-radius: 12px; box-shadow: var(--p-sombra); }
+.lado-dir { margin-right: 12px; }
+.lado-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 18px 12px; }
+/* 23/11/2026: aba de recolher/abrir bem visível — verde, seta branca, centralizada na altura */
+.lado-rec { align-self: center; justify-self: center; width: 14px; height: 72px; padding: 0; border: 0; border-radius: 7px;
+  background: var(--p-verde); color: #fff; font-size: 11px; line-height: 1; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .25); transition: background .15s, transform .15s; }
+.lado-rec:hover { background: #006b2e; transform: scaleX(1.12); }
+.lado-rec:focus-visible { outline: 2px solid var(--p-verde); outline-offset: 2px; }
+.lado-pe { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 14px 14px;
+  border-top: 1px solid var(--p-borda); font-size: 11px; color: #6b7a72; letter-spacing: .04em; }
+.lado-pe img { width: 100%; max-width: 250px; height: auto; display: block; }
+[data-tema=escuro] .lado-pe img { background: #fff; border-radius: 6px; padding: 4px 6px; }
+
+/* seções recolhíveis (título em caixa alta com "+" / "−", como no SIPLAWEB) */
+.sp { border-bottom: 1px solid var(--p-borda); }
+.sp:last-of-type { border-bottom: 0; }
+.sp-tit { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 2px 13px;
+  border: 0; background: none; color: var(--p-tit); cursor: pointer; text-align: left;
+  font: 700 12.5px "Segoe UI", Inter, system-ui, Arial, sans-serif; letter-spacing: .12em; }
+.sp-tit i { flex: none; width: 22px; height: 22px; border: 1px solid #cfd8d3; border-radius: 50%; position: relative; }
+.sp-tit i::before, .sp-tit i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 2px;
+  background: var(--p-tit); transform: translate(-50%, -50%); border-radius: 1px; }
+.sp.fechada .sp-tit i::after { transform: translate(-50%, -50%) rotate(90deg); }
+.sp-tit:hover i { border-color: var(--p-verde); }
+.sp-corpo { padding: 0 0 14px; min-width: 0; container-type: inline-size; }
+.sp.fechada .sp-corpo { display: none; }
+.sp:has(> .sp-corpo > #comp[hidden]) { display: none; }   /* comparação só com vários municípios */
+
+/* MUNICÍPIO: busca e botões em coluna */
+html.modo-painel .lado .busca { position: static; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 8px;
+  align-items: center; padding: 0; background: none; border: 0; box-shadow: none; }
+html.modo-painel .lado .busca > #pag, html.modo-painel .lado .busca > button:not(#ant):not(#prox),
+html.modo-painel .lado .busca > select, html.modo-painel .lado .busca > .selecao { grid-column: 1 / -1; }
+html.modo-painel .lado .busca .busca-campo { flex: none; }
+html.modo-painel .lado .busca input { font-size: 14px; padding: 8px 10px; }
+html.modo-painel .lado .busca #pag { text-align: center; margin-top: -2px; }
+html.modo-painel .lado .busca #ver-capa { display: none; }
+html.modo-painel .lado .busca .comb-btn, html.modo-painel .lado .busca .link-btn {
+  width: 100%; height: 40px; margin: 0; padding: 0 10px; background: var(--p-btn); border: 1px solid var(--p-btn-borda);
+  border-radius: 8px; color: var(--p-btn-txt); font: 600 13.5px "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+html.modo-painel .lado .busca .comb-btn:hover, html.modo-painel .lado .busca .link-btn:hover { filter: brightness(.97); }
+html.modo-painel .lado .busca .comb-btn.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
+html.modo-painel .lado .busca .link-btn.ok { background: var(--p-verde); border-color: var(--p-verde); color: #fff; }
+html.modo-painel .lado .busca .mes-sel { width: 100%; margin: 0; }
+html.modo-painel .lado .selecao { padding: 2px 0 0; border-top: 0; }
+[data-tema=escuro].modo-painel .lado .busca .comb-btn.ativo { color: #111; }
+
+/* CAMADAS e LEGENDA no painel estreito */
+html.modo-painel .lado .camadas { border: 0; background: none; padding: 0; font-size: 12.5px; }
+html.modo-painel .lado .camadas-grp { gap: 4px 12px; }
+html.modo-painel .lado .camadas-tit { min-width: 100%; margin-bottom: 1px; }
+html.modo-painel .lado .b-legenda { margin: 0; }
+html.modo-painel .lado .b-legenda > .sec { display: none; }
+html.modo-painel .lado .legenda { grid-template-columns: 1fr; font-size: 11.5px; }
+
+/* mapa no centro, ocupando a altura toda */
+#centro { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+html.modo-painel .b-mapa { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; padding: 10px 12px 12px;
+  background: var(--p-sup); border: 1px solid var(--p-borda); border-radius: 12px; box-shadow: var(--p-sombra); }
+html.modo-painel .b-mapa > .sec { flex: none; margin: 0 0 8px; border-bottom: 0; padding: 0; font: 700 12.5px "Segoe UI", Inter, system-ui, Arial, sans-serif;
+  letter-spacing: .1em; color: var(--p-tit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.modo-painel .b-mapa > .mapa:not(.mapa-cheio) { flex: 1 1 auto; height: auto; min-height: 0; border-radius: 8px; }
+
+/* painel direito: nome do município fixo no alto */
+.dir-cab { position: sticky; top: -6px; z-index: 5; margin: -6px -18px 0; padding: 10px 18px 8px; background: var(--p-sup);
+  border-bottom: 1px solid var(--p-borda); }
+html.modo-painel .dir-cab .cab { display: block; padding: 0; background: none; color: var(--p-tit); }
+html.modo-painel .dir-cab .cab-ante { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #6b7a72; }
+html.modo-painel .dir-cab .cab-ante br { display: none; }
+html.modo-painel .dir-cab .cab-ante .mes-up { margin-left: 6px; }
+html.modo-painel .dir-cab .cab-titulo { text-align: left; font-size: 24px; color: var(--brand); margin-top: 2px; }
+html.modo-painel .dir-cab .cab-logo { display: none; }
+html.modo-painel .lado-dir .blk { margin: 0; }
+html.modo-painel .lado-dir .b-ind > .sec, html.modo-painel .lado-dir .b-notas > .sec,
+html.modo-painel .lado-dir #comp > .sec, html.modo-painel .lado-dir .obras-quadro > .sec { display: none; }
+html.modo-painel .lado-dir .b-sre > .sec { margin-top: 0; }
+html.modo-painel .lado-dir .graficos { margin: 0; }
+.dir-rodape { padding: 14px 0 4px; }
+html.modo-painel .dir-rodape .rodape { padding: 0; background: none; text-align: left; font-size: 10.5px; line-height: 1.6; }
+
+/* blocos se ajustam à largura do painel (não da tela) */
+@container (max-width: 760px) {
+  .cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .graficos { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .obras { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@container (max-width: 520px) {
+  .cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .graficos { grid-template-columns: minmax(0, 1fr) !important; }
+  .peso { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* tela estreita (celular / janela pequena): uma coluna, a página rola */
+@media (max-width: 1100px) {
+  html.modo-painel body { height: auto; overflow: auto; }
+  html.modo-painel, html.modo-painel body { height: auto; }
+  .painel-app, html.esq-fechado .painel-app, html.dir-fechado .painel-app, html.esq-fechado.dir-fechado .painel-app {
+    display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+  .lado-rec { display: none; }
+  html.esq-fechado .lado-esq, html.dir-fechado .lado-dir { visibility: visible; border: 1px solid var(--p-borda); }
+  .lado-dir { margin-right: 0; }
+  .lado-corpo { overflow: visible; }
+  #centro { height: 70vh; min-height: 380px; }
+  .dir-cab { position: static; }
+  .tp-sis { display: none; }
+}
+@media (max-width: 600px) {
+  .topo-painel { height: auto; flex-wrap: wrap; gap: 6px 12px; padding: 10px 16px; }
+  .tp-marca b, .tp-marca span { font-size: 16px; }
+  .tp-mes { border-left: 0; padding-left: 0; }
+  .painel-app { padding: 12px 16px; }
+}
+
+/* controles de visualização do mapa (23/11/2026): cartões arredondados numa barra no alto do mapa
+   ([+ −] · Município · Expandir mapa · Coordenadas); cartão "Escala 1:…" embaixo, acima da barra de escala
+   (o app.js move a escala numérica para lá só no modo painel).
+   Só no modo painel; na folha A3 da apresentação vale o style.css. */
+.escala-num .en-rot { text-transform: uppercase; }          /* folha A3: continua "ESCALA 1:…" */
+/* 25/11/2026: o mapa da apresentação (um município e combinados) usa o mesmo desenho dos controles do painel */
+html.modo-painel, html.apres {
+  --c-bg: #fff; --c-bd: #dfe5e1; --c-tx: #1d2b24; --c-mut: #6b7570; --c-campo: #f2f5f3; --c-hover: #f3faf6;
+  --c-sombra: 0 1px 4px rgba(16, 40, 28, .18);
+}
+html.modo-painel[data-tema=escuro] {
+  --c-bg: #24282a; --c-bd: #3a3f42; --c-tx: #e4e4df; --c-mut: #a5a9a6; --c-campo: #1a1d1f; --c-hover: #2c3533;
+  --c-sombra: 0 1px 4px rgba(0, 0, 0, .5);
+}
+html.modo-painel .mapa .leaflet-top.leaflet-left, html.apres .mapa .leaflet-top.leaflet-left { display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  padding: 10px 0 0 10px; right: 58px; }
+html.modo-painel .mapa .leaflet-top.leaflet-left > .leaflet-control, html.apres .mapa .leaflet-top.leaflet-left > .leaflet-control { margin: 0; float: none; clear: none; }
+html.modo-painel .mapa .leaflet-bar, html.apres .mapa .leaflet-bar { display: flex; height: 34px; box-sizing: border-box; border: 1px solid var(--c-bd);
+  border-radius: 10px; box-shadow: var(--c-sombra); overflow: hidden; background: var(--c-bg); }
+html.modo-painel .mapa .leaflet-bar a, html.apres .mapa .leaflet-bar a { width: 32px; height: 32px; line-height: 32px; font-size: 18px; color: var(--c-tx);
+  background: var(--c-bg); border: 0; border-radius: 0 !important; }
+html.modo-painel .mapa .leaflet-bar a + a, html.apres .mapa .leaflet-bar a + a { border-left: 1px solid var(--c-bd); }
+html.modo-painel .mapa .leaflet-bottom.leaflet-left .escala-num, html.apres .mapa .leaflet-bottom.leaflet-left .escala-num { height: 30px; margin-bottom: 6px; }
+html.modo-painel .mapa .leaflet-bar a:hover, html.apres .mapa .leaflet-bar a:hover { background: var(--c-hover); color: var(--p-verde); }
+html.modo-painel .mapa .btn-mapa, html.modo-painel .mapa .escala-num, html.apres .mapa .btn-mapa, html.apres .mapa .escala-num {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; box-sizing: border-box; padding: 0 10px; gap: 5px;
+  border: 1px solid var(--c-bd); border-radius: 10px; background: var(--c-bg); color: var(--c-tx) !important;
+  box-shadow: var(--c-sombra); font: 700 12.5px "Segoe UI", Inter, system-ui, Arial, sans-serif; white-space: nowrap; }
+html.modo-painel .mapa .btn-mapa, html.apres .mapa .btn-mapa { cursor: pointer; transition: background .15s, border-color .15s; padding: 0 8px; }   /* 23/11: 8 px p/ caber o ícone de camadas */
+html.modo-painel .mapa .btn-mapa:hover, html.apres .mapa .btn-mapa:hover { background: var(--c-hover); border-color: var(--p-verde); }
+html.modo-painel .mapa .btn-mapa:focus-visible, html.apres .mapa .btn-mapa:focus-visible { outline: 2px solid var(--p-verde); outline-offset: 1px; }
+html.modo-painel .mapa .btn-mapa.btn-coord.ativo, html.apres .mapa .btn-mapa.btn-coord.ativo { background: #1f5fa8; border-color: #1f5fa8; color: #fff !important; }
+html.modo-painel .mapa .escala-num, html.apres .mapa .escala-num { padding: 0 4px 0 10px; gap: 6px; }
+html.modo-painel .mapa .escala-num .en-rot, html.apres .mapa .escala-num .en-rot { text-transform: none; font-weight: 400; font-size: 12px; color: var(--c-mut); }
+html.modo-painel .mapa .escala-num .en-val, html.apres .mapa .escala-num .en-val { background: var(--c-campo); border-radius: 7px; padding: 4px 8px; font-size: 13px; }
+/* norte, barra de escala e leitura da coordenada: continuam claros (elementos do mapa), só arredondados */
+html.modo-painel .mapa .norte, html.apres .mapa .norte { border: 1px solid #dfe5e1; border-radius: 10px; padding: 4px 6px 2px; margin: 10px 10px 0 0;
+  box-shadow: 0 1px 4px rgba(16, 40, 28, .18); }
+html.modo-painel .mapa .fundo-btn { width: 34px; height: 34px; box-sizing: border-box; border: 1px solid var(--c-bd);
+  border-radius: 10px; background: var(--c-bg); box-shadow: var(--c-sombra); }
+html.modo-painel .mapa .fundo-btn svg path { stroke: var(--c-tx); }
+html.modo-painel .mapa .fundo-btn svg path[fill] { fill: var(--c-bg); }
+html.modo-painel .mapa .fundo-btn:hover, html.modo-painel .mapa .fundo-btn[aria-expanded=true] { background: var(--c-hover); border-color: var(--p-verde); }
+html.modo-painel .mapa .fundo-menu { top: 40px; left: auto; right: 0; z-index: 1001; border: 1px solid #dfe5e1; border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(16, 40, 28, .18); }
+html.modo-painel .mapa .escala-barra, html.modo-painel .mapa .leitura-coord,
+html.apres .mapa .escala-barra, html.apres .mapa .leitura-coord { border: 1px solid #dfe5e1; border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(16, 40, 28, .18); }
+
+/* 23/11/2026: seleção do quadro no mapa — SEM COR (regra do usuário): sombra projetada no item + resto do mapa na sombra,
+   etiquetas de início/fim e caixa do resumo neutras (branco/cinza), no estilo dos cartões do painel */
+.foco-veu { opacity: 0; transition: opacity .35s ease; }
+.foco-veu.on { opacity: 1; }
+.leaflet-marker-icon.cota-ic { width: 0 !important; height: 0 !important; background: none; border: 0; overflow: visible; }
+.cota-cx { position: absolute; left: 0; top: 0; white-space: nowrap; background: #fff; color: #1d2b24; border: 1px solid #dfe5e1;
+  border-radius: 10px; padding: 8px 30px 8px 11px; font: 12px/1.45 Arial, Helvetica, sans-serif;
+  box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.3); cursor: move; user-select: none; }
+.cota-cx b { display: block; font-size: 13px; margin-bottom: 3px; }
+.cota-cx .cx-s { color: #5f6b64; font-size: 11px; max-width: 300px; white-space: normal; margin-top: 3px; }
+.cota-x { position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: #5f6b64; font-size: 13px; line-height: 20px; cursor: pointer; }
+.cota-x:hover { background: #eef1ef; color: #1d2b24; }
+.cota-vis { display: inline-flex; margin: 1px 0 6px; padding: 2px; background: #eef1ef; border-radius: 7px; gap: 2px; }
+.cota-v { border: 0; border-radius: 5px; background: transparent; color: #5f6b64; font: bold 11px Arial, Helvetica, sans-serif;
+  padding: 3px 9px; cursor: pointer; }
+.cota-v.on { background: #fff; color: #1d2b24; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.cota-v:not(.on):hover { color: #1d2b24; }
+.foco-pino { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff;
+  border: 2px solid #1d2b24; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.foco-pino.div { background: #1d2b24; border-color: #fff; }
+.foco-tag { position: absolute; top: 0; transform: translateY(-50%); white-space: nowrap; background: rgba(255,255,255,.96); color: #1d2b24;
+  font: bold 11px Arial, Helvetica, sans-serif; padding: 3px 7px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.foco-tag.dir { left: 10px; }
+.foco-tag.esq { right: 10px; }
+.foco-tag.div { background: rgba(29,43,36,.92); color: #fff; font-weight: normal; }
+.tab tbody tr.sel td:first-child { box-shadow: inset 4px 0 0 #1d2b24; }
+.cota-cx .cx-km { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 1px; }
+.cota-cx .cx-km span { color: #5f6b64; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.cota-cx .cx-km strong { font-size: 19px; line-height: 1.15; color: #1d2b24; }
+@media print { .cota-x, .cota-vis { display: none !important; } }
+/* 23/11/2026: nome dos estados vizinhos no mapa (fora de Goiás, sobre o mapa base) */
+.uf-rot { background: transparent; border: 0; white-space: nowrap; }
+.uf-rot span { display: block; transform: translate(-50%, -50%); font: italic bold 15px Arial, sans-serif; color: #fff;
+  text-transform: uppercase; letter-spacing: .22em; text-shadow: 0 0 3px #000, 0 0 6px rgba(0,0,0,.85), 0 1px 2px #000; }
+
+/* ---------- SIPLAWEB (23/12/2026): módulo dentro do SIPLAWEB ---------- */
+/* obras e projetos entram na parte 3 do módulo; até lá o bloco fica escondido (app.js: COM_OBRAS) */
+html.sem-obras .b-obras, html.sem-obras #sp-obras { display: none !important; }
+/* usuário logado e Sair (js/acesso.js põe em #acessoUsuario) */
+.topo-painel .acesso-usuario { color: #fff; font-size: 12px; }
+.topo-painel .acesso-usuario .acesso-admin, .topo-painel .acesso-usuario button { color: #fff; border-color: rgba(255,255,255,.6); }
+.tp-siplaweb { color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; border: 1px solid rgba(255,255,255,.6);
+  border-radius: 5px; padding: 3px 8px; white-space: nowrap; }
+.tp-siplaweb:hover { background: rgba(255,255,255,.16); }
+/* versão do módulo (js/foco/versao.js): "GOINFRA / PL-GEREF / LUC / VER. x · data", clique abre as novidades */
+.foco-versao { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; color: #52514e; cursor: pointer; text-align: center; }
+.foco-versao:hover { text-decoration: underline; }
+[data-tema=escuro] .foco-versao { color: #b7b6b0; }
+@media print { .foco-versao { display: none; } }
+/* SIPLAWEB: FUNDEINFRA (interseção da DOR e da DPJ) — opção do painel de camadas e marca na coluna Fonte */
+.camadas .cl-fund { font-weight: 600; color: #0b6b3a; }
+.tag-fund { display: inline-block; padding: 0 6px; border-radius: 8px; background: #dff3e6; color: #0b6b3a; font-weight: 600; white-space: nowrap; }
+html.escuro .tag-fund, [data-tema="escuro"] .tag-fund { background: #164a2c; color: #bff0cf; }

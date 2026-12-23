@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Municípios em Foco – SIPLAWEB</title>
+<meta name="description" content="Sistema Rodoviário Estadual – SRE por município: situação da malha, indicadores, obras e projetos dos 246 municípios de Goiás, atualizado mensalmente.">
+<link rel="icon" type="image/svg+xml" href="img/foco/favicon.svg">
+<meta name="theme-color" content="#00923f">
+<link rel="stylesheet" href="css/foco/inicio.css?v=2026-12-23.01">
+<!-- tema: sempre abre no claro; o escuro vale só enquanto a aba estiver aberta (sessionStorage) -->
+<script>try { if (/tema=escuro/.test(location.search) || sessionStorage.getItem("painel-tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) {}</script>
+<style>.atalhos{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.atalhos{grid-template-columns:minmax(0,1fr)}}
+/* SIPLAWEB (23/12/2026): volta ao SIPLAWEB, usuário logado e versão do módulo */
+.tp-siplaweb{color:#fff;font-size:12px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.6);border-radius:5px;padding:3px 8px;white-space:nowrap}
+.tp-siplaweb:hover{background:rgba(255,255,255,.16)}
+.topo .acesso-usuario{color:#fff}.topo .acesso-usuario .acesso-admin,.topo .acesso-usuario button{color:#fff;border-color:rgba(255,255,255,.6)}
+.foco-versao{display:block;margin-top:4px;font-weight:600;cursor:pointer}.foco-versao:hover{text-decoration:underline}</style>
+</head>
+<body>
+<!-- página inicial (18/11/2026), no modelo do painel do SIPLAWEB: números de Goiás, cartões por lote e atalhos -->
+<!-- SIPLAWEB (23/12/2026): módulo Municípios em Foco do SIPLAWEB (antigo Atlas SRE por Município), a partir do painel do Luciano (LUC) -->
+<header class="topo">
+  <img src="img/foco/logo.svg" alt="DPL · GOINFRA · SEINFRA · Governo de Goiás">
+  <div class="marca">Municípios em Foco<small>Sistema Rodoviário Estadual</small></div>
+  <div class="espaco"></div>
+  <div class="busca-ini">
+    <input id="q" type="search" placeholder="🔍 Buscar município…" autocomplete="off" aria-label="Buscar município">
+    <ul id="sug" class="sug" role="listbox" hidden></ul>
+  </div>
+  <a class="tp-siplaweb" href="index.html" title="Voltar à página inicial do SIPLAWEB">‹ SIPLAWEB</a>
+  <button id="novid-btn" class="tema" type="button" title="Novidades do Municípios em Foco" aria-label="Novidades do Municípios em Foco">🔔</button>
+  <button id="tema" class="tema" type="button" title="Alternar tema claro/escuro">🌙</button>
+  <span id="acessoUsuario"></span>
+</header>
+
+<section class="hero">
+  <span class="hero-svg" id="heroSvg"></span>
+  <div class="hero-conteudo">
+    <h1>Municípios em Foco</h1>
+    <p>Situação da malha rodoviária estadual, indicadores, obras e projetos dos municípios goianos em um só lugar.</p>
+    <div class="numeros">
+      <div><b id="nMun">—</b><span>municípios</span></div>
+      <div><b id="nKm">—</b><span>de rodovias estaduais</span></div>
+      <div><b id="nIdx">—</b><span>índice de pavimentação</span></div>
+      <div><b id="nObra">—</b><span>obras</span></div>
+      <div><b id="nProj">—</b><span>projetos</span></div>
+      <div><b id="nMes">—</b><span>base do SRE</span></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <nav class="atalhos" aria-label="Atalhos">
+    <a class="atalho at-mapa" href="foco_mapa.html"><span class="at-svg" id="atSvgMapa"></span><div><b>Mapa por município</b><span>Mapa, indicadores, gráficos e quadros de cada município</span></div></a>
+    <a class="atalho at-comb" href="foco_mapa.html?combinar=1"><span class="at-svg" id="atSvg"></span><div><b>Combinar municípios</b><span>Some vários municípios e compare lado a lado</span></div></a>
+    <a class="atalho at-sobre" href="foco_mapa.html?sobre=1"><div><b>Sobre os dados</b><span>Fontes, cálculo dos indicadores e cuidados na leitura</span></div></a>
+  </nav>
+
+  <h2>Lotes de manutenção</h2>
+  <div class="legenda-sit" id="legSit"></div>
+  <nav class="grade" id="grade" aria-label="Lotes de manutenção"><p class="aguarde">Carregando…</p></nav>
+  <p class="nota">Clique num lote para abrir os seus municípios juntos no mapa; lá, o comparativo da composição da malha mostra o lote
+    em destaque, só com a malha dentro dele. Um município pode estar em mais de um lote (Goiânia está em três), por isso a soma dos
+    municípios de um lote passa do total do lote. Extensões do SRE de <span class="mes-txt">…</span>:
+    rodovias estaduais principais, sem planejadas. A soma exata dos lotes é o total de Goiás; somar os valores
+    mostrados, com 2 casas, pode dar 0,01 Km de diferença.</p>
+</main>
+<div class="rodape">GOINFRA · Diretoria de Planejamento – DPL · Gerência da Rede Física – GEREF · (62) 3265-4149 · redefisica.goinfra@goias.gov.br
+  <span class="foco-versao" data-versao-foco>GOINFRA / PL-GEREF / LUC</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/acesso.js?v=2026-12-23.01"></script>
+<script src="js/foco/dados.js?v=2026-12-23.01"></script>
+<script src="js/foco/inicio.js?v=2026-12-23.01"></script>
+<script src="js/foco/versao.js?v=2026-12-23.01"></script>
+</body>
+</html>

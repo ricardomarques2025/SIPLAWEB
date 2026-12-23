@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%231e9538%27/%3E%3Ctext x=%2712%27 y=%2717.5%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-weight=%27700%27 font-size=%2715%27 fill=%27white%27%3E%3F%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-22.14" />
+  <link rel="stylesheet" href="css/ajuda.css?v=2026-12-23.01" />
 </head>
 <body>
 <header class="aj-topo">
@@ -88,6 +88,7 @@
     <li><b>Mapa rodoviário</b>: malha estadual e federal, sem obras (liberado a todo usuário ativo).</li>
     <li><b>Jurisdição</b>: abre o <a href="#jurisdicao-modulo">módulo de alterações de jurisdição</a> (se você tem a área JURISDICAO).</li>
     <li><b>Gerência</b>: abre os <a href="#gerencia-quadros">quadros da Gerência</a> (se você tem a área Gerência).</li>
+    <li><b>Municípios em Foco</b>: malha estadual, indicadores, obras e projetos de cada município (veja <a href="#municipios-foco">Municípios em Foco</a>; liberado a todo usuário ativo).</li>
   </ul>
   <p><b>Widgets</b>: à direita da saudação ficam pequenos quadros. Cada um aparece só para quem precisa dele (quem não propõe nem aprova não vê Aprovações; quem não tem a área Gerência não vê o Calendário). Em <b>Personalizar</b> você liga, desliga e muda a ordem; fica guardado na sua conta e vale em qualquer computador. Vêm ligados <b>Aprovações</b>, <b>Calendário</b> e <b>Bloco de notas</b>; os outros são opcionais:</p>
   <ul>
@@ -669,6 +670,24 @@
 </article>
 
 <!-- ================================================================ APROVAÇÃO -->
+<article id="municipios-foco" data-cat="Municípios em Foco" data-titulo="Municípios em Foco" data-termos="municípios em foco atlas SRE por município Luciano LUC malha estadual município indicadores índice de pavimentação densidade rodoviária faixa de domínio lote de manutenção combinar municípios comparação obras projetos DOR DPJ FUNDEINFRA só fundeinfra fonte quadro de trechos km no município divisa modo apresentação sobre os dados" data-rel="acesso-inicio mapa-camadas">
+  <h1>Municípios em Foco</h1>
+  <p>Módulo com a <b>situação da malha rodoviária estadual (SRE) de cada um dos 246 municípios</b>, seus indicadores e as obras e projetos que passam por ele. É o painel criado por Luciano (GEREF), trazido para o SIPLAWEB com o mesmo login; por isso o rodapé do módulo traz <b>LUC</b> e tem numeração de versão própria (clique nela para ver as novidades do módulo). Abra pelo atalho <b>Municípios em Foco</b> da página inicial.</p>
+  <h2>Página inicial do módulo</h2>
+  <p>Números de Goiás (municípios, km de rodovias estaduais, índice de pavimentação, obras, projetos e a base do SRE), atalhos para o mapa, para combinar municípios e para <b>Sobre os dados</b>, e um cartão por <b>lote de manutenção</b>: clicar num lote abre juntos todos os municípios por onde passa a malha dele.</p>
+  <h2>Página do município</h2>
+  <ul>
+    <li><b>Esquerda</b>: busca do município (setas passam para o anterior/próximo), <b>Combinar municípios</b> (cada clique no mapa soma ou tira um município; também com Ctrl + clique), <b>Copiar link</b>, <b>Modo apresentação</b>, camadas do mapa e legenda.</li>
+    <li><b>Centro</b>: mapa do município com as rodovias pela situação, obras, projetos, perímetros urbanos e localidades. Clicar numa rodovia, obra ou projeto destaca o item com a extensão no município e a total.</li>
+    <li><b>Direita</b>: indicadores (extensão, índice de pavimentação, índice após as obras de pavimentação, densidade rodoviária e faixa de domínio), gráficos, peso do município no lote e em Goiás, obras e projetos, quadro de trechos do SRE e notas.</li>
+  </ul>
+  <h2>Obras e projetos</h2>
+  <p><b>Obras</b> são as da DOR e <b>projetos</b> os da DPJ, lidos do SIPLAWEB na hora em que a página abre, sem os concluídos e inaugurados (já estão na situação do SRE). Cada pessoa vê as obras das áreas que tem liberadas no SIPLAWEB. O <b>FUNDEINFRA</b> não é um terceiro grupo: são as obras e projetos da DOR e da DPJ com recurso do Fundeinfra, marcados na coluna <b>Fonte</b> do quadro. Para ver só eles, marque <b>Só FUNDEINFRA</b> em Camadas do mapa: mapa, gráfico e quadro mostram só o FUNDEINFRA.</p>
+  <h2>Como os números são calculados</h2>
+  <p>A extensão oficial de cada trecho do SRE é dividida entre os municípios pela parte do traçado dentro de cada um (cálculo feito no banco do SIPLAWEB, com a mesma base do SRE do mapa). Totais e gráficos usam só os trechos estaduais principais; o quadro também lista os coincidentes e federais. O km de uma obra no município é a soma dos trechos do SRE a que ela está ligada; obra pontual conta no município onde está o ponto. O que cruza a divisa aparece nos dois municípios, cada um com a sua parte. Os detalhes estão em <b>Sobre os dados</b>, dentro do módulo.</p>
+  <div class="aj-nota">Por enquanto o módulo usa a base do SRE de agosto/2026 (a mesma do mapa do SIPLAWEB). A escolha do mês e o caderno impresso do módulo ainda não estão disponíveis.</div>
+</article>
+
 <article id="aprovacao-propostas" data-cat="Aprovação" data-titulo="Propostas e aprovações" data-termos="proposta aprovação aprovar recusar motivo minhas propostas cancelar pendente editor básico editor pleno conflito" data-rel="acesso-niveis obras-editar">
   <h1>Propostas e aprovações</h1>
   <h2>Quem propõe e quem aprova</h2>
@@ -857,7 +876,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-22.14"></script>
-<script src="js/ajuda.js?v=2026-12-22.14"></script>
+<script src="js/acesso.js?v=2026-12-23.01"></script>
+<script src="js/ajuda.js?v=2026-12-23.01"></script>
 </body>
 </html>

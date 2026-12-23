@@ -18,7 +18,9 @@
     { nome: 'Mapa rodoviário', desc: 'Malha estadual e federal', img: 'data/MAPA.jpg', href: 'mapa.html?perfil=rodoviario&sidebar=fechada' },
     { nome: 'Jurisdição', desc: 'Alterações de jurisdição das rodovias', img: 'data/JURISDICAO.jpg',
       href: 'mapa.html?modulo=jurisdicao', area: 'JURISDICAO' },
-    { nome: 'Gerência', desc: 'Quadros de demandas e assuntos da gerência', classe: 'atalho-gerencia', href: 'gerencia.html', area: 'GERENCIA' }
+    { nome: 'Gerência', desc: 'Quadros de demandas e assuntos da gerência', classe: 'atalho-gerencia', href: 'gerencia.html', area: 'GERENCIA' },
+    // Municípios em Foco (23/12/2026): módulo do Luciano (LUC), foco.html; só login (obras pela permissão de cada um)
+    { nome: 'Municípios em Foco', desc: 'Malha estadual, indicadores, obras e projetos de cada município', classe: 'atalho-foco', href: 'foco.html' }
   ];
   var ETAPAS = [['Planejamento', 'var(--plan)'], ['Projeto', 'var(--projeto)'], ['Licitação', 'var(--licitacao)'], ['Obra', 'var(--obra)'], ['Concluída', 'var(--concluida)'], ['outros', 'var(--outros)']];
   // Concluída (27/11/2026): status Concluído ou Inaugurado, em qualquer etapa (vale mais que a etapa).
@@ -42,6 +44,8 @@
       (a.mosaico ? '<span class="mosaico" id="mosaicoGeral"></span>' : '') +
       (a.externo ? '<span class="externo">' + a.externo + '</span>' : '') +
       (a.classe === 'atalho-gerencia' ? '<span class="mini-quadro" aria-hidden="true"><i><u></u><u></u><u></u></i><i><u></u><u></u></i><i><u></u></i></span>' : '') +
+      (a.classe === 'atalho-foco' ? '<span class="mini-barras" aria-hidden="true"><i><u style="width:58%"></u><u style="width:6%"></u><u style="width:36%"></u></i>' +
+        '<i><u style="width:80%"></u><u style="width:12%"></u><u style="width:8%"></u></i><i><u style="width:44%"></u><u style="width:4%"></u><u style="width:52%"></u></i></span>' : '') +
       '<div><b>' + a.nome + '</b><span>' + a.desc + '</span></div></a>';
   }).join('');
   $('rotuloTotal').textContent = ROTULO.acompanhados;

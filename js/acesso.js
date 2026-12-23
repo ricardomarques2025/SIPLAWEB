@@ -353,13 +353,22 @@ var Acesso = (function() {
   // A cada publicação, VERSAO_SITE (aqui) e versao.json (raiz do site) recebem o MESMO valor novo. A página confere
   // versao.json sem cache ao abrir, a cada 5 minutos e quando a aba volta a ficar visível; se o publicado for outro,
   // mostra o aviso "Nova versão" (uma aba esquecida aberta continuava rodando o código antigo por dias).
-  var VERSAO_SITE = '2026-12-22.14';
+  var VERSAO_SITE = '2026-12-23.01';
   var conferidaEm = 0, avisoAdiadoAte = 0;
   // Versão que as pessoas veem (rodapé do mapa e Painel): sobe o número a cada mudança relevante, com a data e o que
   // mudou em NOVIDADES (a mais nova primeiro). Correção pequena troca só VERSAO_SITE.
   // 4º item (opcional) = BOAS-VINDAS: resumo curto, em linguagem simples (sem termos técnicos), mostrado uma vez por
   // navegador ao entrar no mapa ou no Painel depois de cada versão nova (número novo). Toda versão nova deve ter.
   var NOVIDADES = [
+    ['3.44', '23/12/2026', [
+      'Novo módulo Municípios em Foco (atalho na página inicial): a situação da malha rodoviária estadual de cada um dos 246 municípios, com indicadores (extensão, índice de pavimentação, densidade, faixa de domínio), gráficos, peso no lote de manutenção e em Goiás, quadro de trechos do SRE e comparação de vários municípios ou de um lote inteiro. É o painel do Luciano (GEREF), agora com o login do SIPLAWEB e numeração de versão própria (LUC no rodapé).',
+      'Os números são calculados no banco do SIPLAWEB com a base do SRE de agosto/2026: a extensão oficial de cada trecho é dividida entre os municípios pela parte do traçado dentro de cada um.',
+      'Obras da DOR e projetos da DPJ aparecem em cada município (mapa, gráfico e quadro), sem os concluídos, conforme as áreas liberadas para cada usuário; o FUNDEINFRA vem marcado na coluna Fonte e tem a opção Só FUNDEINFRA no painel de camadas.'
+    ], [
+      'Novo módulo Municípios em Foco, na página inicial: a malha estadual, os indicadores, as obras e os projetos de cada município.',
+      'Dá para comparar vários municípios ou abrir um lote de manutenção inteiro.',
+      'Marque Só FUNDEINFRA para ver apenas as obras e projetos do Fundeinfra.'
+    ]],
     ['3.43', '22/12/2026', [
       'Pedágios: cada rota aparece como uma faixa colorida e semitransparente por baixo das rodovias, ligando as praças de ponta a ponta, e as rotas se encontram: Ecovias do Cerrado até Jataí, Rota Agro até Rio Verde, Rota Verde até Itumbiara, Rota Sertaneja até a divisa com Minas, Rota do Pequi de Alexânia por Anápolis e Goiânia até a Sertaneja, Ecovias Minas Goiás de Cristalina a Catalão e Ecovias do Araguaia pela BR-153, BR-080 e BR-414. A faixa vem ligada; o link "Ocultar faixa nas rodovias", na engrenagem do botão Pedágios, desliga.',
       'Ferrovias viraram botão grande com engrenagem: escolha quais ferrovias aparecem (Rumo Malha Central, Ferrovia Centro-Atlântica, FICO em obra e Rumo Malha Norte), com a extensão de cada uma em Goiás.',

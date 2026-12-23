@@ -86,6 +86,14 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: va
 .atalho-gerencia .mini-quadro u { display: block; height: 16px; border-radius: 4px; background: rgba(255,255,255,.85); border-left: 3px solid #e0a019; }
 .atalho-gerencia .mini-quadro i:nth-child(2) u { border-left-color: #2b7bd6; }
 .atalho-gerencia .mini-quadro i:nth-child(3) u { border-left-color: #86efac; }
+.atalho-foco { background: linear-gradient(135deg, #2a0c0c 0%, #7a1416 55%, #c2281f 100%); }
+.atalho-foco .mini-barras { position: absolute; z-index: 0; right: 18px; top: 18px; width: 44%; display: flex; flex-direction: column; gap: 9px; opacity: .7;
+  transform: rotate(-4deg); transition: transform .25s; }
+.atalho-foco:hover .mini-barras { transform: rotate(0deg) scale(1.04); }
+.atalho-foco .mini-barras i { display: flex; height: 13px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.15); }
+.atalho-foco .mini-barras u { display: block; height: 100%; background: #ff6b6b; }
+.atalho-foco .mini-barras u:nth-child(2) { background: #ffd0d0; }
+.atalho-foco .mini-barras u:nth-child(3) { background: #f5a524; }
 
 /* Widgets na faixa de boas-vindas (js/inicio_widgets.js) */
 .hero.com-widgets { align-items: stretch; }

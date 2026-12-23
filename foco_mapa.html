@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Municípios em Foco – SIPLAWEB</title>
+<meta name="description" content="Sistema Rodoviário Estadual – SRE, atualizado mensalmente: situação da malha, indicadores, obras e projetos e composição da malha de cada município de Goiás.">
+<link rel="icon" type="image/svg+xml" href="img/foco/favicon.svg">
+<meta name="theme-color" content="#1f5b46">
+<!-- SIPLAWEB (23/12/2026): módulo Municípios em Foco (antigo Atlas SRE por Município), a partir do painel do Luciano (LUC); Leaflet igual ao do mapa do SIPLAWEB -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/foco/style.css?v=2026-12-23.01">
+<link rel="stylesheet" href="css/foco/painel.css?v=2026-12-23.01">
+<!-- tema (18/11/2026): o site sempre abre no tema claro; o escuro vale só enquanto a aba estiver aberta (sessionStorage) -->
+<script>try { if (/tema=escuro/.test(location.search) || sessionStorage.getItem("painel-tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { if (/tema=escuro/.test(location.search)) document.documentElement.dataset.tema = "escuro"; }
+window.FOCO_RECARGA = (function () { var n = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null; return !!n && n.type === "reload"; })();
+document.documentElement.classList.add("modo-painel");</script>
+</head>
+<body>
+<section id="capa" class="capa" hidden aria-hidden="true"><p id="capa-numeros"></p><button id="capa-entrar" type="button"></button></section>
+<header class="topo-painel">
+  <a class="tp-marca" href="foco.html" title="Página inicial – Municípios em Foco"><b>MUNICÍPIOS</b><span>EM FOCO</span></a>
+  <span class="tp-mes">SRE <span class="mes-min">…</span></span>
+  <span class="tp-espaco"></span>
+  <span class="tp-sis">SISTEMA RODOVIÁRIO ESTADUAL</span>
+  <a class="tp-siplaweb" href="index.html" title="Voltar à página inicial do SIPLAWEB">‹ SIPLAWEB</a>
+  <span class="tp-btns" id="tp-btns"><a class="tp-btn" href="foco.html" title="Página inicial – Municípios em Foco" aria-label="Página inicial – Municípios em Foco">⌂</a></span>
+  <span id="acessoUsuario"></span>
+</header>
+<div id="painel" class="painel-app">
+  <aside class="lado lado-esq" id="lado-esq" aria-label="Município, camadas e legenda">
+    <div class="lado-corpo" id="esq-corpo"></div>
+    <div class="lado-pe"><img src="img/foco/logo.svg" alt="DPL · GOINFRA · SEINFRA · Governo de Goiás"><span class="foco-versao" data-versao-foco>GOINFRA / PL-GEREF / LUC</span></div>
+  </aside>
+  <button type="button" class="lado-rec rec-esq" id="rec-esq" title="Recolher / abrir o painel da esquerda" aria-label="Recolher o painel da esquerda">❮</button>
+  <div class="centro" id="centro"></div>
+  <button type="button" class="lado-rec rec-dir" id="rec-dir" title="Recolher / abrir o painel da direita" aria-label="Recolher o painel da direita">❯</button>
+  <aside class="lado lado-dir" id="lado-dir" aria-label="Dados do município">
+    <div class="lado-corpo" id="dir-corpo"></div>
+  </aside>
+</div>
+
+<!-- sobre os dados (16/11/2026): o que são as estatísticas, como são feitas e para que servem -->
+<section id="sobre" class="sobre" hidden aria-label="Sobre os dados">
+  <div class="sobre-barra">
+    <button id="sobre-voltar" type="button" class="sobre-btn">‹ Voltar</button>
+    <span class="sobre-barra-tit">Sobre os dados – SRE <span class="mes-min">…</span></span>
+    <button type="button" class="sobre-btn sobre-entrar">Ver os municípios ›</button>
+  </div>
+  <div class="sobre-corpo">
+    <h2>Sobre os dados – Municípios em Foco</h2>
+    <nav class="sobre-indice" aria-label="Seções">
+      <button type="button" data-ir="s-oque">O que é</button>
+      <button type="button" data-ir="s-numeros">Goiás em números</button>
+      <button type="button" data-ir="s-fontes">Fontes</button>
+      <button type="button" data-ir="s-como">Como é calculado</button>
+      <button type="button" data-ir="s-ind">Indicadores</button>
+      <button type="button" data-ir="s-sit">Situações da malha</button>
+      <button type="button" data-ir="s-graf">Gráficos e quadros</button>
+      <button type="button" data-ir="s-uso">Importância e usos</button>
+      <button type="button" data-ir="s-cuid">Cuidados na leitura</button>
+    </nav>
+
+    <h3 id="s-oque">O que é o Municípios em Foco</h3>
+    <p>O <b>Municípios em Foco</b> apresenta o <b>Sistema Rodoviário Estadual – SRE</b> de Goiás recortado município a município. Para cada um dos
+      <b class="sb-mun">246</b> municípios goianos há uma página com a situação da malha estadual que passa pelo seu território, seus
+      indicadores, as obras e os projetos da GOINFRA e o peso do município no lote de manutenção e no estado.</p>
+    <p>É a versão interativa do <b>Caderno de Projetos e Obras – Recorte Municipal</b>: o mesmo conteúdo da página impressa, com mapa navegável,
+      busca, combinação de municípios e modo apresentação. A base é a do SRE de <b class="mes-min">…</b>, a mesma do mapa do SIPLAWEB,
+      e os números são calculados no banco do SIPLAWEB a cada atualização da base. As obras (DOR) e os projetos (DPJ) vêm dos cadastros do SIPLAWEB, na hora em que a página abre.</p>
+
+    <h3 id="s-numeros">Goiás em números – SRE <span class="mes-min">…</span></h3>
+    <div class="sobre-cartoes" id="sobre-cartoes"></div>
+    <div class="tab-rolagem"><table class="tab sobre-tab" id="sobre-sit"></table></div>
+    <p class="sobre-nota">A soma dos municípios é igual ao total de Goiás: os mesmos números aparecem em todas as páginas.</p>
+
+    <h3 id="s-fontes">Fontes dos dados</h3>
+    <ul>
+      <li><b>Malha rodoviária:</b> SRE-GO da GOINFRA, base de <span class="mes-min">…</span> (camada do SIPLAWEB) — trechos, situação, jurisdição, faixa de domínio e decretos.</li>
+      <li><b>Limites municipais e áreas:</b> malha municipal do IBGE.</li>
+      <li><b>Obras e projetos:</b> cadastros do SIPLAWEB, lidos na hora: obras da DOR e projetos da DPJ, sem os concluídos e inaugurados. O <b>FUNDEINFRA</b> não é um terceiro grupo: são as obras e projetos da DOR e da DPJ com recurso do Fundeinfra, marcados na coluna Fonte (e a opção “Só FUNDEINFRA”, no painel de camadas, mostra só eles). Cada usuário vê as obras das áreas a que tem acesso no SIPLAWEB.</li>
+      <li><b>Lotes de manutenção:</b> delimitação dos lotes da GOINFRA.</li>
+      <li><b>Mapa de fundo e camadas de apoio</b> (perímetros urbanos, localidades, rodovias federais, hidrografia etc.): ANA, ANTT, DNIT,
+        FUNAI, IBGE, INCRA, MMA, MUBDG, SIEG e SGP.</li>
+    </ul>
+
+    <h3 id="s-como">Como é calculado</h3>
+    <ol>
+      <li><b>Recorte:</b> cada trecho do SRE é cortado pelo limite do município; só a parte dentro do território entra nas contas.</li>
+      <li><b>Medição:</b> a parte do traçado dentro do município é medida sobre o elipsoide GRS80 (SIRGAS 2000), sem a distorção das
+        projeções planas, e vira uma fração do trecho; o Km no município é a extensão oficial do trecho × essa fração. Trecho que
+        corre sobre a divisa entre dois municípios fica com o município em que o traçado está.</li>
+      <li><b>O que entra nos totais:</b> só os trechos estaduais principais. Trechos coincidentes (que passam pela mesma pista de outra
+        rodovia) e federais aparecem no quadro de trechos, mas não somam, para que nenhum quilômetro seja contado duas vezes.</li>
+      <li><b>Divisas:</b> trecho, obra ou projeto que cruza a divisa aparece nos dois municípios, cada um com a sua parte em Km.</li>
+      <li><b>Km da obra no município:</b> soma do Km no município dos trechos do SRE a que a obra está ligada (os mesmos números da malha); em trecho fora do SRE ou recorte de trecho (malha complementar), a extensão do recorte × a parte do traçado dentro do município. Obra pontual conta no município onde está o ponto.</li>
+      <li><b>Conferência:</b> a soma dos 246 municípios fecha com o total do estado e dos lotes.</li>
+      <li><b>Precisão:</b> extensões em Km com 2 casas decimais e percentuais com 1 casa, sem arredondar as partes para fechar o total.</li>
+      <li><b>Combinação de municípios:</b> Km, área e faixa de domínio são somados; o que cruza a divisa entre municípios selecionados
+        conta uma vez só; os índices são recalculados sobre o total da seleção.</li>
+      <li><b>Seleção por lote:</b> o cartão de um lote, na página inicial, abre juntos todos os municípios por onde passa a malha
+        do lote. No comparativo da composição da malha, o lote vale só pela malha dentro dele (o trecho que passa para outro lote não
+        entra); cartões, gráficos e quadros por município continuam com a extensão inteira de cada município.</li>
+    </ol>
+
+    <h3 id="s-ind">Os indicadores</h3>
+    <div class="sobre-ind">
+      <div class="sobre-card"><h4>Extensão no município</h4>
+        <p class="f">Soma, em Km, dos trechos estaduais principais dentro do município.</p>
+        <p><b>Representa</b> o tamanho da malha estadual sob responsabilidade da GOINFRA no território. O cartão também mostra quantos
+          trechos e rodovias passam pelo município.</p></div>
+      <div class="sobre-card"><h4>Índice de pavimentação</h4>
+        <p class="f">(Pavimentada + Duplicada + Em obras de duplicação) ÷ extensão no município × 100</p>
+        <p><b>Representa</b> quanto da malha estadual já está pavimentada. É comparado com o índice de Goiás
+          (<span class="sb-ip">…</span>) para mostrar se o município está acima ou abaixo da média.</p></div>
+      <div class="sobre-card"><h4>Após as obras de pavimentação</h4>
+        <p class="f">(Pavimentada + Duplicada + Em obras de duplicação + Em obras de pavimentação) ÷ extensão × 100</p>
+        <p><b>Representa</b> o índice que o município terá quando as obras de pavimentação em andamento forem concluídas — o efeito
+          direto do investimento em curso.</p></div>
+      <div class="sobre-card"><h4>Densidade rodoviária</h4>
+        <p class="f">Extensão no município ÷ área do município × 1.000 (Km por 1.000 Km²)</p>
+        <p><b>Representa</b> quanta rodovia estadual existe para cada 1.000 Km² de território, o que permite comparar municípios de
+          tamanhos diferentes. Goiás: <span class="sb-dens">…</span>.</p></div>
+      <div class="sobre-card"><h4>Faixa de domínio</h4>
+        <p class="f">Σ (extensão do trecho × largura cadastrada), em hectares</p>
+        <p><b>Representa</b> a área de terra reservada às rodovias estaduais no município, base para controle de ocupação, acessos e
+          desapropriações. O cartão informa os trechos com largura cadastrada e os que têm decreto de faixa; a nota cita os decretos
+          (por exemplo, o Decreto 5.374/2001).</p></div>
+    </div>
+
+    <h3 id="s-sit">Situações da malha</h3>
+    <p>Cada trecho do SRE tem uma situação física cadastrada. As cores são as mesmas do mapa e dos gráficos:</p>
+    <ul class="sobre-sit" id="sobre-sit-lista"></ul>
+
+    <h3 id="s-graf">Gráficos e quadros da página do município</h3>
+    <ul>
+      <li><b>Mapa da situação atual:</b> rodovias do SRE pela situação, obras e projetos, perímetros urbanos e localidades.</li>
+      <li><b>Por situação:</b> quantos Km de cada situação existem no município.</li>
+      <li><b>Por rodovia:</b> a situação de cada rodovia (GO) dentro do município.</li>
+      <li><b>Urbano × rural:</b> Km dentro e fora do perímetro urbano — trechos urbanos têm exigências próprias de travessia,
+        segurança e acessos.</li>
+      <li><b>Peso do município:</b> quanto os Km do município representam do lote de manutenção e do estado, em cada situação
+        (Km do município ÷ Km do lote ou do estado). Quando a página é aberta por um lote, o próprio lote vem em primeiro, em
+        destaque, só com a malha dentro dele, seguido dos lotes vizinhos (que têm parte dos municípios) e de Goiás.</li>
+      <li><b>Obras e projetos:</b> gráfico e quadro com as obras em andamento e os projetos, por intervenção, com a extensão no
+        município e a do contrato.</li>
+      <li><b>SRE – quadro de trechos:</b> todos os trechos que passam pelo município, com início, fim, quilometragem, extensão total,
+        extensão e percentual dentro do município, situação e jurisdição.</li>
+      <li><b>Comparação entre municípios</b> (ao combinar): os indicadores de cada município selecionado lado a lado, com o total da seleção.</li>
+    </ul>
+
+    <h3 id="s-uso">Importância e usos</h3>
+    <ul>
+      <li><b>Planejamento e priorização:</b> mostra onde a malha ainda não é pavimentada e onde o investimento muda mais o índice.</li>
+      <li><b>Manutenção por lote:</b> o peso de cada município no lote ajuda a dimensionar equipes, contratos e serviços.</li>
+      <li><b>Atendimento às prefeituras e à população:</b> responde de forma rápida e padronizada quais rodovias estaduais passam pelo
+        município, em que situação estão e o que está sendo feito nelas.</li>
+      <li><b>Transparência:</b> os mesmos números, com a mesma metodologia, para todos os municípios.</li>
+      <li><b>Comparação regional:</b> a combinação de municípios permite analisar regiões, consórcios e corredores.</li>
+    </ul>
+
+    <h3 id="s-cuid">Cuidados na leitura</h3>
+    <ul>
+      <li><b>Projeto não é obra:</b> projetos estão em projeto, planejamento ou licitação — são intervenções futuras, não obras em execução.</li>
+      <li><b>Data de corte:</b> o SRE é o de <span class="mes-min">…</span>; mudanças posteriores entram quando a base do SIPLAWEB for atualizada.</li>
+      <li><b>Recorte municipal:</b> por ser medido dentro do limite do IBGE, o valor de um município pode diferir da extensão
+        oficial de um trecho inteiro ou de outras bases.</li>
+      <li><b>Somas entre municípios:</b> para somar municípios, use “Combinar municípios”, que não conta duas vezes o que cruza a divisa.</li>
+      <li><b>Lote × municípios do lote:</b> um município pode estar em mais de um lote (Goiânia está em três), por isso a soma dos
+        municípios de um lote é maior que o lote. O total do lote é o do cartão na página inicial e o da linha do lote no comparativo.</li>
+    </ul>
+    <p class="sobre-nota">Diretoria de Planejamento – DPL · Gerência da Rede Física – GEREF · GOINFRA. Dúvidas: (62) 3265-4149 ·
+      redefisica.goinfra@goias.gov.br</p>
+    <button type="button" class="capa-entrar sobre-entrar sobre-fim">Ver os municípios ›</button>
+  </div>
+</section>
+<div id="folha" class="folha">
+<header class="cab">
+  <div class="cab-ante">SISTEMA RODOVIÁRIO ESTADUAL – SRE<br><span class="mes-up"></span></div>
+  <h1 class="cab-titulo"><span id="titulo">…</span>/GO</h1>
+  <div class="cab-logo"><img src="img/foco/logo.svg" alt="DPL · GOINFRA · SEINFRA · Governo de Goiás"></div>
+</header>
+
+<nav class="busca">
+  <button id="ant" title="Município anterior" aria-label="Município anterior">‹</button>
+  <div class="busca-campo"><input id="q" type="search" placeholder="🔍 Buscar município…" autocomplete="off" aria-label="Buscar município"></div>
+  <button id="prox" title="Próximo município" aria-label="Próximo município">›</button>
+  <span class="busca-pag" id="pag"></span>
+  <button id="combinar" class="comb-btn" type="button" aria-pressed="false" title="Ligado: cada clique num município do mapa soma ou tira ele da seleção (atalho: Ctrl + clique)">＋ Combinar municípios</button>
+  <button id="copiar" class="link-btn" type="button" title="Copiar o link do município aberto, para enviar a alguém">🔗 Copiar link</button>
+  <button id="apres" class="link-btn" type="button" title="Ver a página do município como no caderno impresso, em tela cheia">▣ Modo apresentação</button>
+  <select id="mes" class="mes-sel" aria-label="Mês da base do SRE" title="Mês da base do SRE" hidden></select>
+  <button id="ver-capa" class="tema-btn" type="button" title="Ver a capa">Capa</button>
+  <button id="novid-btn" class="tema-btn" type="button" title="Histórico de atualizações do site">🔔 Novidades</button>
+  <button id="ver-sobre" class="tema-btn abre-sobre" type="button" title="O que são os dados e como são calculados">ⓘ Sobre os dados</button>
+  <button id="tema" class="tema-btn" type="button" title="Alternar tema claro/escuro">🌙 Tema escuro</button>
+  <div id="selecao" class="selecao" hidden aria-live="polite"></div>
+</nav>
+
+<main class="pagina">
+  <section class="col-esq">
+    <div class="blk b-mapa">
+      <h2 class="sec">SITUAÇÃO ATUAL – RODOVIAS DO SRE <span class="no-mun"></span></h2>
+      <div id="mapa" class="mapa"></div>
+      <div id="camadas" class="camadas" aria-label="Camadas e rótulos do mapa"></div>
+    </div>
+    <div class="blk b-obras obras">
+      <div class="obras-graf caixa" id="g-dor"></div>
+      <div class="obras-quadro">
+        <h2 class="sec">OBRAS E PROJETOS <span class="no-mun"></span></h2>
+        <div class="tab-rolagem"><table class="tab" id="t-obras"></table></div>
+      </div>
+    </div>
+    <div class="blk b-notas">
+      <h2 class="sec">NOTAS METODOLÓGICAS</h2>
+      <div class="notas" id="notas"></div>
+    </div>
+    <div class="blk b-legenda">
+      <h2 class="sec">LEGENDA</h2>
+      <div class="legenda" id="legenda"></div>
+    </div>
+  </section>
+
+  <section class="col-dir">
+    <div class="blk b-ind">
+      <h2 class="sec">INDICADORES DO SRE – <span class="nome-up"></span>/GO</h2>
+      <div class="cartoes" id="cartoes"></div>
+    </div>
+    <div class="blk b-graf graficos">
+      <div class="caixa" id="g1"></div>
+      <div class="caixa" id="g2"></div>
+      <div class="caixa" id="g3"></div>
+    </div>
+    <div class="blk b-peso caixa" id="g-peso"></div>
+    <div class="blk b-comp" id="comp" hidden>
+      <h2 class="sec">COMPARAÇÃO ENTRE OS MUNICÍPIOS SELECIONADOS</h2>
+      <div class="caixa" id="comp-graf"></div>
+      <div class="tab-rolagem"><table class="tab tab-comp" id="t-comp"></table></div>
+      <div class="comp-tot" id="comp-tot"></div>
+    </div>
+    <div class="blk b-sre">
+      <h2 class="sec sec-filtro"><span>SRE – QUADRO DE TRECHOS <span class="no-mun"></span></span>
+        <input id="filtro" class="filtro" placeholder="Filtrar trechos…" aria-label="Filtrar trechos"></h2>
+      <div class="tab-rolagem"><table class="tab" id="t-sre"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  SISTEMA DE COORDENADAS GEODÉSICO: DATUM SIRGAS 2000 &nbsp;|&nbsp; Dados Vetoriais: ANA, ANTT, DNIT, FUNAI, GOINFRA, IBGE, INCRA, MMA, MUBDG, SIEG e SGP. &nbsp;|&nbsp; Diretoria de Planejamento - DPL &nbsp;|&nbsp; Gerência da Rede Física - PL - GEREF &nbsp;|&nbsp; Elaboração: <span id="elab">Novembro de 2026</span><br>
+  Telefone: (62) 3265-4149 &nbsp;|&nbsp; E-mail: redefisica.goinfra@goias.gov.br &nbsp;|&nbsp; Site: www.goinfra.go.gov.br &nbsp;|&nbsp; Direitos reservados à GOINFRA.
+  <span class="apres-pag" id="apres-pag"></span>
+</footer>
+</div>
+
+<!-- modo apresentação (16/11/2026): a #folha vira uma página A3 deitada, como o caderno -->
+<div id="apres-img" class="apres-img" hidden title="Clique para ampliar / reduzir"><img alt=""></div>
+<div id="apres-ctl" class="apres-ctl" hidden>
+  <button id="apres-ant" type="button" title="Município anterior (←)" aria-label="Município anterior">‹</button>
+  <button id="apres-prox" type="button" title="Próximo município (→)" aria-label="Próximo município">›</button>
+  <button id="apres-sair" type="button" title="Sair da apresentação (Esc)">✕ Sair</button>
+  <div class="apres-zoom">
+    <select id="apres-mes" class="apres-mes" aria-label="Mês da base do SRE" title="Mês da base do SRE" hidden></select>
+    <button id="apres-zmenos" type="button" title="Afastar (−  ou  Ctrl + roda do mouse)" aria-label="Afastar">−</button>
+    <button id="apres-zajusta" type="button" title="Ajustar à tela (0)"><span id="apres-zval">100%</span> · Ajustar</button>
+    <button id="apres-zmais" type="button" title="Aproximar (+  ou  Ctrl + roda do mouse); com zoom, arraste para mover" aria-label="Aproximar">+</button>
+    <button id="apres-impr" type="button" title="Imprimir ou salvar em PDF (folha A3 deitada)">🖨 Imprimir</button>
+  </div>
+</div>
+
+<div id="dica" class="dica" role="tooltip"></div>
+<div id="carregando" class="carregando">Carregando os municípios…</div>
+
+<!-- SIPLAWEB: login (js/acesso.js), dados do banco (js/foco/dados.js), versão própria do módulo (js/foco/versao.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/acesso.js?v=2026-12-23.01"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/foco/dados.js?v=2026-12-23.01"></script>
+<script src="js/foco/app.js?v=2026-12-23.01"></script>
+<script src="js/foco/versao.js?v=2026-12-23.01"></script>
+<script src="js/foco/painel.js?v=2026-12-23.01"></script>
+</body>
+</html>
