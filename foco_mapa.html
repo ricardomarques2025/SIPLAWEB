@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Municípios em Foco – SIPLAWEB</title>
-<meta name="description" content="Sistema Rodoviário Estadual – SRE, atualizado mensalmente: situação da malha, indicadores, obras e projetos e composição da malha de cada município de Goiás.">
+<meta name="description" content="Sistema Rodoviário Estadual – SRE (base do SIPLAWEB): situação da malha, indicadores, obras e projetos e composição da malha de cada município de Goiás.">
 <link rel="icon" type="image/svg+xml" href="img/foco/favicon.svg">
 <meta name="theme-color" content="#1f5b46">
 <!-- SIPLAWEB (23/12/2026): módulo Municípios em Foco (antigo Atlas SRE por Município), a partir do painel do Luciano (LUC); Leaflet igual ao do mapa do SIPLAWEB -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" href="css/foco/style.css?v=2026-12-23.01">
-<link rel="stylesheet" href="css/foco/painel.css?v=2026-12-23.01">
+<link rel="stylesheet" href="css/foco/style.css?v=2026-12-23.02">
+<link rel="stylesheet" href="css/foco/painel.css?v=2026-12-23.02">
 <!-- tema (18/11/2026): o site sempre abre no tema claro; o escuro vale só enquanto a aba estiver aberta (sessionStorage) -->
 <script>try { if (/tema=escuro/.test(location.search) || sessionStorage.getItem("painel-tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) { if (/tema=escuro/.test(location.search)) document.documentElement.dataset.tema = "escuro"; }
 window.FOCO_RECARGA = (function () { var n = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null; return !!n && n.type === "reload"; })();
@@ -273,11 +273,11 @@ document.documentElement.classList.add("modo-painel");</script>
 
 <!-- SIPLAWEB: login (js/acesso.js), dados do banco (js/foco/dados.js), versão própria do módulo (js/foco/versao.js) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/acesso.js?v=2026-12-23.01"></script>
+<script src="js/acesso.js?v=2026-12-23.02"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/foco/dados.js?v=2026-12-23.01"></script>
-<script src="js/foco/app.js?v=2026-12-23.01"></script>
-<script src="js/foco/versao.js?v=2026-12-23.01"></script>
-<script src="js/foco/painel.js?v=2026-12-23.01"></script>
+<script src="js/foco/dados.js?v=2026-12-23.02"></script>
+<script src="js/foco/app.js?v=2026-12-23.02"></script>
+<script src="js/foco/versao.js?v=2026-12-23.02"></script>
+<script src="js/foco/painel.js?v=2026-12-23.02"></script>
 </body>
 </html>

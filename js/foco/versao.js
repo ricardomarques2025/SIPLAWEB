@@ -15,7 +15,8 @@
       "O índice de pavimentação de vários municípios juntos passa a contar também as obras de duplicação, como no município e em Goiás.",
       "Obras da DOR e projetos da DPJ do SIPLAWEB em cada município (mapa, gráfico e quadro), sem os concluídos; o FUNDEINFRA " +
         "aparece marcado na coluna Fonte e tem a opção <b>Só FUNDEINFRA</b> no painel de camadas.",
-      "Ainda não incluídos: caderno e escolha do mês do SRE."
+      "A base do SRE é sempre a do banco do SIPLAWEB (sem escolha de mês): quando ela for atualizada, os números dos municípios são " +
+        "recalculados. Ainda não incluído: o caderno impresso."
     ]],
     ["0", "até 22/12/2026", [
       "Painel original de Luciano (GEREF), publicado fora do SIPLAWEB, com o SRE mensal e o caderno gerado no QGIS."
